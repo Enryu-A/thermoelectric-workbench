@@ -129,6 +129,24 @@ test('two small adjacent changes may still drift beyond tolerance',()=>{
   assert.equal(P.delta([9,-3],[10,2]).signed,-5)
   assert.equal(P.delta([2],[1,2]),null)
 })
+test('tolerance boundary absorbs float noise but not real gaps',()=>{
+  const rowsWith=values=>scanRows().map((r,i)=>({...r,value:String(values[i])}))
+  const run=(values,tol,mode)=>P.assess(P.scans(rowsWith(values),src)[0],'mu',tol,mode)
+  // 100.2-100 evaluates to 0.20000000000000284 while the page displays 0.2.
+  assert.equal(run([100,100.1,100.2],.2).stable,true)
+  assert.equal(run([100,100.1,100.2],.2,'percent').stable,true)
+  assert.equal(run([100,100.2,100.2],.2).rows.at(-2).pass,true)
+  assert.equal(run([-100,-100.1,-100.2],.2).stable,true)
+  assert.equal(run([0.1,0.2,0.3],.2).stable,true)
+  // Real gaps beyond representation noise still fail.
+  assert.equal(run([100,100.1,100.200001],.2).stable,false)
+  assert.equal(run([100,100.1,100.2],.1999999).stable,false)
+  assert.equal(run([100,100.1,100.2],.1999999,'percent').stable,false)
+  // The slack scales with operand magnitude, not a fixed absolute epsilon.
+  const d=P.delta(100.2,100)
+  near(d.abs,.2);assert.ok(d.eps>0&&d.eps<1e-12)
+  assert.ok(P.delta(1000000.2,1000000).eps>d.eps)
+})
 test('planned, missing, duplicate, failed, confounded and zero-denominator scan points',()=>{
   for(const change of [{fixed:'40'},{status:'failed'},{evidence:''},{value:''},{q:'3'},{planned:''},{cost_core_h:'-1'}]){
     const r=scanRows();Object.assign(r[1],change)

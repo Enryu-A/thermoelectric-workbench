@@ -57,7 +57,19 @@ const Physics = (() => {
     if (!x.length||x.length!==y.length||![...x,...y].every(finite)) return null
     const signed=scalar(x.map((n,i)=>n-y[i]))
     const denom=Math.abs(scalar(y))
-    return {signed,abs:Math.abs(signed),percent:denom===0?null:Math.abs(signed)/denom*100}
+    const percent=denom===0?null:Math.abs(signed)/denom*100
+    // Decimal readings each carry up to half an ULP of binary representation error
+    // at operand scale; subtraction and the percent conversion add a few more ULP.
+    // 8 ULP at the operand scale bounds that noise without bridging real gaps.
+    const eps=8*Number.EPSILON*Math.max(...x.map(Math.abs),...y.map(Math.abs))
+    return {signed,abs:Math.abs(signed),percent,eps,
+      epsPercent:percent===null?null:eps/denom*100+8*Number.EPSILON*percent}
+  }
+  // Tolerance comparison including the numerical slack of the readings themselves.
+  const within=(d,mode,tolerance)=>{
+    const diff=d?.[mode]
+    if(!finite(diff))return false
+    return diff<=tolerance||diff-tolerance<=(mode==='percent'?d.epsPercent:d.eps)
   }
   function assess(set,metric,tolerance,mode='abs') {
     const rows=[], flags=new Set(), base=set.points.find(p=>!p.joint)
@@ -80,7 +92,7 @@ const Physics = (() => {
       if (mode==='percent'&&d&&d.percent===null) reasons.push('前值为零，相对变化未定义')
       const diff=d?.[mode]
       rows.push({p,v:scalar(value),d,reason:reasons.join(' · '),
-        pass:!set.partial&&!reasons.length&&validTol&&finite(diff)?diff<=tolerance:null})
+        pass:!set.partial&&!reasons.length&&validTol&&finite(diff)?within(d,mode,tolerance):null})
       if (p.joint) continue
       if (reasons.length) flags.add('存在未核实或不可比档位')
       last=reasons.length?null:p
@@ -89,7 +101,7 @@ const Physics = (() => {
     if (usable.length<3) flags.add('不足三档')
     // Both successive changes and the end-to-end drift of the last three levels must be small.
     const drift=usable.length>=3?delta(usable.at(-1).p.values[metric],usable.at(-3).p.values[metric]):null
-    const stable=flags.size?null:usable.slice(-2).every(r=>r.pass===true)&&finite(drift?.[mode])&&drift[mode]<=tolerance
+    const stable=flags.size?null:usable.slice(-2).every(r=>r.pass===true)&&within(drift,mode,tolerance)
     return {rows,flags:[...flags],drift,stable}
   }
 
