@@ -13,3 +13,5 @@ description: 检查 VASP 结构、参数、网格、势文件映射、力与响�
 - **介电与声子**　检查 [LEPSILON](https://www.vasp.at/wiki/index.php/LEPSILON) 的适用性、电子响应、原子顺序和张量轴。有限位移使用一致超胞及数值参数。
 
 [分析工具](../../../docs/analysis.md) · [声子检查](../phonopy/SKILL.md) · [运行前核对](../hpc-preflight/SKILL.md)
+
+关于VASP 各静态、应变和有限位移阶段，参见[计算教程](../../../docs/workflow.zh-CN.md)和[阶段参数、产物及检查](../../../docs/stages.zh-CN.md)。

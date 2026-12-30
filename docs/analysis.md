@@ -43,12 +43,14 @@ For the latter two conversions, replace the file names and choices below with yo
 
 ```sh
 python -B -X utf8 tools/materials.py born case/OUTCAR scratch/BORN --atoms 2 --order raw
-python -B -X utf8 tools/materials.py band case/EIGENVAL scratch/mass.csv --cell case/POSCAR --band 4 --first 1 --center 4 --last 7
+python -B -X utf8 tools/materials.py band case/EIGENVAL scratch/band-samples.csv --cell case/POSCAR --band 4 --first 1 --center 4 --last 7
 ```
+
+The low-level band command writes two columns for independent analysis. To carry material, model, direction, carrier, band and source hashes into the workbench use the [mass command](workflow.md). The same tutorial covers batch conversion of trace + τ(T) + CONV and checked RTA mode sums.
 
 ## 在工作台接续
 
-1. 把 `mass.csv` 或 `strain.csv` 放入单独目录，使用 `--standalone --data` 读取。在“输运分析 → 质量与形变势”查看局部拟合和残差。质量表需要 `k_invA,energy_eV`。形变势表需要 `strain,edge_eV`，应变为无量纲分数，带边必须先按统一物理参考对齐。建议比较多个拟合窗口。
+1. 把 `mass.csv` 或 `strain.csv` 放入单独目录，使用 `--standalone --data` 读取。在“输运分析 → 质量与形变势”查看局部拟合和残差。建议下载界面模板补齐材料、模型、方向、通道、证据和状态。质量表也可用 [flow.py mass](workflow.zh-CN.md) 生成，核心数值列为 `k_invA,energy_eV`。形变势表需要 `strain,edge_eV`，应变为无量纲分数，带边必须先按统一物理参考对齐。建议比较多个拟合窗口。
 2. 用 [calc_mobility.py](../.dsh/skills/thermoelectric/scripts/README.md) 在三维标量形变势模型适用时计算迁移率和弛豫时间。分开电子、空穴和不同方向的参数，记录单位、版本和散射假设。
 3. 读取 ShengBTE 温度张量时，把 `BTE.KappaTensorVsT_CONV` 或 `BTE.KappaTensorVsT_RTA` 放入 `--data` 目录，进入“科研图谱”查看各方向并导出 CSV 或图形。[合成张量表](../examples/BTE.KappaTensorVsT_CONV)已包含在示例中。迭代次数、网格和截断需单独核对。更细的累积热导率和散射率图依赖已整理好的数值表，详见[本地指南](../tools/research_lab/README.md)。
 

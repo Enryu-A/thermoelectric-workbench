@@ -74,7 +74,15 @@ def exercise():
             assert page.evaluate("!state.demo && !DB.publicDemo && state.tables.length === 3")
             item = page.evaluate("state.tables.find(t=>t.T===500&&t.n===1e19)")
             assert not item["reasons"] and abs(item["values"]["zt"] - 1) < 1e-10
-            assert "作业监控" in page.locator("#rail").inner_text()
+            for key, label in (("jobs", "作业查询"), ("monitor", "历史作业")):
+                link = page.locator("#rail [data-id=" + key + "]")
+                assert label in link.inner_text()
+                link.click()
+                assert label in page.locator("main h1").inner_text()
+                if key == "jobs":
+                    assert page.locator("#queue-table").count() == 1
+                else:
+                    assert page.locator("#queue-table").count() == 0
         browser.close()
         assert not errors, errors
     print("Synthetic demo OK")

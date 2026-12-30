@@ -1,4 +1,10 @@
-# Synthetic inputs · 合成示例
+# Example inputs · 输入示例
+
+[Local calculations with ASE, Phonopy and QE](../docs/real.md) · [铝和硅本地实算](../docs/real.zh-CN.md)
+
+## Synthetic inputs · 合成示例
+
+[Full synthetic replay · 合成回放](mini/README.md) · [Si SCF draft · 硅输入草稿](si/README.md) · [27 stages](../docs/stages.md)
 
 These files are deliberately small. No file contains measured data or a completed electronic-structure calculation.
 

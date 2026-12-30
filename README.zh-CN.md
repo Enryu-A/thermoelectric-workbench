@@ -1,45 +1,46 @@
 # 热电研究台 · Thermoelectric Workbench
 
-[English](README.md) · [在线演示](https://dkren821.github.io/thermoelectric-workbench/) · [图文教程](docs/guide.zh-CN.md) · [下载版本](https://github.com/dkren821/thermoelectric-workbench/releases) · [MIT 许可](LICENSE)
+[English](README.md) · [完整计算教程](docs/workflow.zh-CN.md) · [27 阶段手册](docs/stages.zh-CN.md) · [作业查询](docs/monitor.zh-CN.md) · [在线演示](https://dkren821.github.io/thermoelectric-workbench/) · [MIT](LICENSE)
 
-从一条 ZT 曲线回查温度、载流子浓度、方向和热导率，比较网格加密前后的变化，也可以直接转动晶胞查看原子振动。工作台把你指定的本地文件整理成一份离线 HTML 快照。
+从晶体结构开始，为 QE、EPW、VASP 和 ShengBTE 准备输入、生成本地或 PBS、Slurm 运行脚本，检查程序输出，再把声子、收敛曲线和热电性能放进同一个工作台。材料模型、参数选择和实际运行由研究者控制。
 
-[![热电研究台的合成输运曲线，500 K 处 ZT 为 1](docs/images/transport.png)](https://dkren821.github.io/thermoelectric-workbench/#transport)
+[![合成晶胞的声子振型](docs/images/phonons.png)](https://dkren821.github.io/thermoelectric-workbench/#modes)
 
-## 先用合成数据试一次
+## 第一次使用
 
-- [输运与 ZT](https://dkren821.github.io/thermoelectric-workbench/#transport) 选默认曲线的 500 K 点，核对功率因子 4 mW/(m·K²) 和 ZT = 1。
-- [收敛分析](https://dkren821.github.io/thermoelectric-workbench/#scans) 保持绝对差判据，填入 2 并点击**评估**。比较末档变化 0.36 和末三档首尾差 1.26。
-- [声子振动](https://dkren821.github.io/thermoelectric-workbench/#modes) 在 q = (½, 0, 0) 切换模式，拖动旋转晶胞，对比相邻晶胞的位移箭头。
-- [科研图谱](https://dkren821.github.io/thermoelectric-workbench/#charts) 定位态密度曲线上的一个点，导出 CSV 复核原始序列。
-
-演示里的材料、频率、参数和读数均为虚构。分析自己的数据请使用本地版。
-
-## 在本机打开
-
-[下载源码压缩包](https://github.com/dkren821/thermoelectric-workbench/archive/refs/heads/main.zip) 并解压。准备 Python 3.10 及以上和启用 JavaScript 的现代浏览器。工作台仅需 Python 标准库，在项目根目录运行即可。
+在项目根目录使用 Python 3.10 或更新版本。完整回放需安装分析依赖，离线查看和基础输入生成只需标准库。
 
 ```sh
-python -B -X utf8 tools/research.py --standalone --data examples --open
+python -m pip install -r requirements.txt
+python tools/replay.py ../te-demo --open
 ```
 
-Windows 也可以双击 `打开科研工作台.cmd` 打开空白页，在“输运分析”选择“载入演示”。本地版还提供作业监控、参数对比、资源与故障、计算记录及证据索引。作业状态来自转存记录，重新生成快照才能看到更新。**快照可能包含本地路径和研究数据，请勿直接公开。**
+输出请选**仓库外的新目录**。回放会读取双原子结构，准备三档 SCF 输入，用合成日志生成收敛曲线，再把输运数据、弛豫时间和晶格热导合成为工作台表格。打开 `workbench.html`，在 500 K 的中间浓度检查 **PF = 4 mW/(m·K²)，ZT = 1**。文件摘要见 `evidence.json`。本次回放的数值均为合成示例，回放不需要求解器、服务器账号或联网。
 
-## 从哪个入口开始
+想在本机实际计算，可从[铝和硅的两个实算教程](docs/real.zh-CN.md)开始。铝用 ASE EMT 和 Phonopy 做有限位移。硅用 QE 逐阶段准备或显式单核运行，从 11 条记录生成能带、DOS、声子振动和作业报告。程序和赝势需单独准备。
+
+硅算例完成后可接续 [QE 到 EPW 的交接和失败诊断](docs/epw.zh-CN.md)，检查波函数、微扰与输入卡。
+
+仅看界面可用 `python tools/research.py --standalone --data examples --open`。Windows 也可双击 `打开科研工作台.cmd`。在线演示只包含固定的合成数据。
+
+## 准备自己的计算
+
+```sh
+python tools/flow.py doctor --config config/local.example.json
+python tools/flow.py plan epw-ibte
+python tools/flow.py example scf ../scf.json
+python tools/flow.py prepare ../scf.json --name tutorial --root ../te-runs
+```
+
+这几步只生成草稿。真实计算前请替换示例物种与参数，绑定获准使用的赝势及上游实物，核实方法和版本。参阅[环境配置与实际计算](docs/workflow.zh-CN.md)、[配置模板](config)和[原有 jobkit 输入工具](examples/README.md)。
 
 | 目标 | 入口 |
 | --- | --- |
-| 导入 CSV、声子和作业记录 | [上手教程](docs/guide.zh-CN.md) · [字段和单位](tools/research_lab/README.md) · [目录示例](docs/records.md) |
-| 准备 QE、EPW、VASP、ShengBTE 输入 | [27 个阶段的参数卡与摘要核对](examples/README.md) |
-| 按阶段查热电工作流 | [8 个技能入口](docs/skills.md) · [热电总入口](.dsh/skills/thermoelectric/SKILL.md) · [QE 专项](.dsh/skills/qe/SKILL.md) |
-| 检查后处理脚本的输入和限制 | [脚本索引](.dsh/skills/thermoelectric/scripts/README.md) · [科学适用范围](docs/methods.md) |
+| 选路线、准备输入、做收敛测试 | [计算教程](docs/workflow.zh-CN.md) · [27 阶段手册](docs/stages.zh-CN.md) · [技能索引](docs/skills.md) |
+| 单独查询作业 | [只读监控](docs/monitor.zh-CN.md) · `python tools/flow.py serve --config config/local.example.json --open` |
+| 导入输出、核查参数、科研出图 | [界面教程](docs/guide.zh-CN.md) · [记录目录](docs/records.md) · [分析脚本](docs/analysis.md) |
+| 判断适用范围、升级私人安装 | [方法与限制](docs/methods.md) · [长期维护](docs/maintenance.zh-CN.md) · [测试](tests/README.md) |
 
-```sh
-python -B -X utf8 tools/jobkit.py list --brief
-python -B -X utf8 tools/jobkit.py show epw-ibte
-python -B -X utf8 tools/guide.py pipeline 7.2
-```
+仅主动启动本机 Python 服务后才会实时查询。日志、快照、作业号和路径请保存在私人目录。求解器及赝势由使用者按许可自行取得。工具不会替你提交、取消或重投作业。
 
-所有候选输入都需要人工核对。示例摘要是占位符，软件、赝势、力常数和上游结果由使用者按许可自行准备。工具不提交作业。数值后处理可能需要 [NumPy 和 Matplotlib](requirements.txt)。
-
-[测试](tests/README.md) · [参与贡献](CONTRIBUTING.md) · [隐私和安全](SECURITY.md) · [第三方说明](THIRD_PARTY_NOTICES.md) · [引用信息](CITATION.cff)
+[贡献指南](CONTRIBUTING.md) · [安全说明](SECURITY.md) · [引用](CITATION.cff) · [第三方声明](THIRD_PARTY_NOTICES.md)

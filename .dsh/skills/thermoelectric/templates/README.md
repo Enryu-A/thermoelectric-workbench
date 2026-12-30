@@ -1,5 +1,7 @@
 # 阶段与参数卡
 
+[27 阶段命令和依赖](../../../../docs/stages.zh-CN.md)共用本目录定义。用 [flow.py](../../../../tools/flow.py) 的 example、structure、bind、prepare 和 sweep 命令完成结构、清单与调度脚本准备。下文的旧命令可继续使用。
+
 在项目根运行 `python -B -X utf8 tools/jobkit.py list --brief` 查看完整清单。`show` 查看阶段定义，`card` 生成需要人工补齐的新卡。模板来自[阶段定义](stages.json)。字段只覆盖工具声明的输入子集。
 
 | 路线 | 阶段 |

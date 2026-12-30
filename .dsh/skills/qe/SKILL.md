@@ -45,3 +45,5 @@ python -B -X utf8 "$q/parse_qe.py" case/scf.out --stage scf
 - 常规顺序为结构与赝势核对 → 截断能和网格测试 → 按需优化 → 最终 SCF → 分用途的能带、DOS 或 EPW。已有可信上游可按证据复用。带隙、投影窗口、U、载流子浓度、能量零点都必须有本次依据。
 - 不将路径点、DOS 积分网格和 Wannier 全网格互换。SCF 采样单独收敛。不同分支从已验证的 SCF 副本派生，保留逻辑前缀，隔离各自临时目录，防止改写同一 `.save`。
 - 提交前核对[独立预检清单](../hpc-preflight/SKILL.md)。工具不接入调度器。缺上游、文件仍在写或重启来源不清时停在诊断。
+
+关于QE、DFPT 和 EPW，参见[计算教程](../../../docs/workflow.zh-CN.md)和[阶段参数、产物及检查](../../../docs/stages.zh-CN.md)。

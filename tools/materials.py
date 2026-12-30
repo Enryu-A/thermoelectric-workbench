@@ -22,7 +22,7 @@ def numbers(line, count):
     return data
 
 
-def poscar(path):
+def poscar(path, *, allow_zero_velocities=False):
     """Read a deliberately small VASP 5 Direct subset. Coordinates stay fractional."""
     lines = path.read_text(encoding="utf-8-sig").strip().splitlines()
     require(len(lines) >= 9 and lines[7].strip().lower() == "direct", "expected VASP 5 Direct coordinates")
@@ -33,6 +33,11 @@ def poscar(path):
     counts = [int(x) for x in lines[6].split()]
     require(len(species) == len(counts) > 0 and min(counts) > 0 and
             all(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", s) for s in species), "check species and counts")
+    end = sum(counts) + 8
+    if allow_zero_velocities and len(lines) == end + 1 + sum(counts) and not lines[end].strip():
+        require(all(not numbers(line, 3).any() for line in lines[end + 1:]),
+                "nonzero velocities require a separate trajectory workflow")
+        lines = lines[:end]
     require(len(lines) == sum(counts) + 8, "atom count mismatch or unsupported extra data")
     for line in lines[8:]:
         numbers(line, 3)

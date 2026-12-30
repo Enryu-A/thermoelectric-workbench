@@ -134,9 +134,21 @@ def build(root=None, data=None):
     return result
 
 
-def write_html(dest, result):
-    # No external scripts, fonts, dynamic HTML from Markdown, network calls or file overwrite.
-    app = "\n".join((WEB / script).read_text(encoding="utf-8") for script in SCRIPTS) + "\nstartLab()"
+def render_html(result, *, live=False):
+    scripts = SCRIPTS
+    if not result.get("publicDemo"):
+        if __package__ == "research_lab":  # legacy stand-alone import from tools/
+            import sys
+            sys.path.insert(0, str(BASE.parents[1]))
+            try:
+                from tools.teflow.catalog import catalog
+            finally:
+                sys.path.pop(0)
+        else:
+            from ..teflow.catalog import catalog
+        result = dict(result, workflow=catalog())
+        scripts += ("jobs.js", "workflow.js")
+    app = "\n".join((WEB / script).read_text(encoding="utf-8") for script in scripts) + "\nstartLab()"
     if result.get("publicDemo"):
         app = app.removesuffix("startLab()") + (WEB / "demo.js").read_text(encoding="utf-8")
     h = b64encode(hashlib.sha256(app.encode()).digest()).decode()
@@ -152,6 +164,16 @@ def write_html(dest, result):
     if result.get("publicDemo"):
         html = html.replace("</style>", (WEB / "demo.css").read_text(encoding="utf-8") + "</style>")
         html = html.replace("热电研究台 · 本地科研工作台", "热电研究台 · Thermoelectric Workbench Demo")
-    html = html.replace("__APP__", app).replace("__DATA__", payload)
+    else:
+        html = html.replace("</style>", (WEB / "flow.css").read_text(encoding="utf-8") + "</style>")
+    if live:
+        if not result.get("liveJobs") or result.get("publicDemo"):
+            raise ValueError("live mode requires the loopback viewer")
+        html = html.replace("connect-src 'none'", "connect-src 'self'")
+    return html.replace("__APP__", app).replace("__DATA__", payload)
+
+
+def write_html(dest, result):
+    html = render_html(result)
     with Path(dest).open("x", encoding="utf-8", newline="\n") as out:
         out.write(html)

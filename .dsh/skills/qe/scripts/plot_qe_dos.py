@@ -5,7 +5,7 @@ import re
 
 import numpy as np
 
-from qe_common import number, read, run
+from qe_common import check_dos_header, number, read, run
 from qe_plot import canvas, options, save
 
 
@@ -14,23 +14,20 @@ def density(path, spin, projected=False):
     matrix, headers = [], []
     for line in text.splitlines():
         if line.lstrip().startswith("#"):
-            headers.append(line.lower())
+            headers.append(line.lstrip().lower())
         elif line.strip():
             matrix.append([number(t) for t in line.split()])
     if len(matrix) < 2 or len(set(map(len, matrix))) != 1:
         raise ValueError(f"{path.name} 行数不足或数据列不齐")
     data = np.array(matrix)
     cols = data.shape[1]
-    header = " ".join(headers)
+    header = "\n".join(headers)
     if not np.all(np.diff(data[:, 0]) > 0):
         raise ValueError("能量列须严格递增")
-    if "ry)" in header or "hartree" in header:
-        raise ValueError("能量必须是 eV")
+    check_dos_header(header, legacy_spin=spin)
     split = bool(re.search(r"dos\s*[_-]?(?:up|down|dw)", header))
     if (split and not spin) or (spin and "dos(" in header and not split):
         raise ValueError(f"{path.name} 的自旋表头与 --spin 选择不符")
-    if "ik" in header.split():
-        raise ValueError("不接受 k 分辨的 DOS 文件")
     if projected:
         if "pdos_tot" in path.name or ("dos" in header and "ldos" not in header):
             raise ValueError("--pdos 需要每个 wfc 的 LDOS 文件，不接受投影总表")

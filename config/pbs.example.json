@@ -1,0 +1,28 @@
+{
+  "scheduler": "pbs",
+  "pbs_style": "torque",
+  "run_root": "../runs",
+  "queue": "",
+  "nodes": 1,
+  "ranks": 4,
+  "threads": 1,
+  "memory_mb": 8192,
+  "walltime": "01:00:00",
+  "launcher": [
+    "mpirun",
+    "-np",
+    "{ranks}"
+  ],
+  "executables": {
+    "pw.x": "pw.x"
+  },
+  "environment": {},
+  "ssh_host": "",
+  "commands": {
+    "qstat": "qstat",
+    "qselect": "qselect"
+  },
+  "history": false,
+  "refresh_seconds": 60,
+  "jobs": []
+}

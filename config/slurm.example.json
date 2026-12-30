@@ -1,0 +1,23 @@
+{
+  "scheduler": "slurm",
+  "run_root": "../runs",
+  "queue": "",
+  "nodes": 1,
+  "ranks": 4,
+  "threads": 1,
+  "memory_mb": 8192,
+  "walltime": "01:00:00",
+  "launcher": [
+    "srun",
+    "-n",
+    "{ranks}"
+  ],
+  "executables": {
+    "pw.x": "pw.x"
+  },
+  "environment": {},
+  "ssh_host": "",
+  "history": true,
+  "refresh_seconds": 60,
+  "jobs": []
+}

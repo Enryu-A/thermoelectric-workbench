@@ -10,6 +10,14 @@ node --test tests/test_research_web.cjs
 
 Use a recent Node.js with the built-in test runner for the JavaScript tests. Node.js is not required to open the workbench. For a small standard-library check run `python -B -I -S -X utf8 tests/test_examples.py`.
 
+## Portable workflow checks
+
+Run the focused checks with the command below. The suite uses temporary directories, synthetic solver excerpts, staged mock executables and synthetic PBS and Slurm responses. The browser exercise uses only a loopback test server. To run only the offline teaching case, use python tools/replay.py ../te-demo in a fresh location. Compare the recorded 500 K point and input digests with the [tutorial](../docs/workflow.md).
+
+~~~sh
+python -B -X utf8 -m unittest discover -s tests -p "test_flow*.py" -v
+~~~
+
 ## Optional browser checks
 
 Install the Python Playwright package and its matching Chromium in a disposable environment. You can point `RESEARCH_BROWSER_PY` to that Python executable when running discovery. Without a configured browser these optional tests may skip. To exercise them explicitly in a browser-enabled interpreter, run the following commands.
@@ -17,9 +25,14 @@ Install the Python Playwright package and its matching Chromium in a disposable 
 ```sh
 python -B -X utf8 tests/test_research_browser.py --exercise
 python -B -X utf8 tests/test_demo_browser.py --exercise
+python -B -X utf8 tests/test_flow_browser.py --exercise
 ```
 
 Browser tests use local HTML, synthetic fixtures and temporary directories. They cover the demo routes, view widths, filtering, convergence, a known transport point and the local workbench. Encoding a video is conditional on browser support.
+
+Run `python -B -X utf8 -m unittest discover -s tests -p test_real_examples.py` to check the local example guards, PDOS columns and mode cross-checks using synthetic inputs. [Local solver recipes](../docs/real.md) are separate, opt-in computations. Reference values are diagnostic only.
+
+Use `python -B -X utf8 -m unittest discover -s tests -p test_epw_assets.py` for the [EPW staging adapter](../docs/epw.md). Synthetic fixtures exercise PH/SCF wavefunction identity, UPF line endings, duplicate q points, XML file indices and destination checks. No external solver starts.
 
 ## Rebuild the demo
 

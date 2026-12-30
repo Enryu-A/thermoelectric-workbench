@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 
 from .phonon import numbers, CM1_PER_THZ
 from .sources import safe_text
+from .parameters import qe
 
 HARTREE_EV = 27.211386245988
 
@@ -139,9 +140,8 @@ def dos(text, projected=(), zero=0.0, reference="absolute"):
         raise ValueError("能量参考与零点不符")
 
     def table(s, partial):
-        header = " ".join(row for row in s.lower().splitlines() if row.lstrip().startswith("#"))
-        if re.search(r"hartree|\bry\b|\bik\b", header) or ("ev" not in header and header):
-            raise ValueError("DOS 需要非 k 分辨的 eV 能量轴")
+        header = "\n".join(row.lstrip() for row in s.lower().splitlines() if row.lstrip().startswith("#"))
+        qe.check_dos_header(header)
         split = bool(re.search(r"dos[_ -]?(up|dw|down)", header))
         values = [
             [finite(v) for v in row.split()]
@@ -328,8 +328,15 @@ def matdyn_frequencies(text, unit, breaks=()):
         raise ValueError("matdyn 支数或点数无效")
     locs, values, axis = [], [], [0.0]
     scale = 1 / CM1_PER_THZ if unit == "cm-1" else 1.0
+    width = None
     for i in range(count):
-        q = numbers(next(lines, ""), 3)
+        line = next(lines, "")
+        if width is None:
+            width = len(line.split())
+            if width not in (3, 4):
+                raise ValueError("matdyn 需要三个 q 分量和可选的 wq")
+        # QE 7.5 also writes wq. Validate it, but compute distance from q only.
+        q = numbers(line, width)[:3]
         row = []
         while len(row) < branches:
             line = next(lines, "")

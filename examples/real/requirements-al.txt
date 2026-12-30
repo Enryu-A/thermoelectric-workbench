@@ -1,0 +1,6 @@
+# Optional only. Direct dependencies tested together on Python 3.13.
+ase==3.30.0
+phonopy==4.16.0
+numpy==2.2.4
+scipy==1.15.2
+PyYAML==6.0.5

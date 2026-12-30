@@ -12,82 +12,34 @@ sys.path.insert(0, str(ROOT))
 from tools import jobkit
 from tools._inputs import STAGES, skeleton, verify
 
-DIGEST = "0" * 64
-
-
-def example(name):
-    return json.loads((ROOT / "examples" / name).read_text(encoding="utf-8"))
-
-
-def model(stage):
-    exe = STAGES[stage]["exe"]
-    if exe == "vasp_std":
-        c = example("vasp-scf.json")
-        c["stage"] = stage
-        c["assets"]["CHGCAR"] = DIGEST
-        for key in STAGES[stage]["required"]:
-            c["tags"].setdefault(key, 1)
-        return c
-    if stage == "shengbte":
-        groups = {
-            "allocations": {"nelements": 1, "natoms": 1, "ngrid(:)": [2, 2, 2]},
-            "crystal": {"lfactor": 0.1, "scell(:)": [2, 2, 2], "elements": ["X"], "types": [1],
-                        "lattvec(:,1)": [4, 0, 0], "lattvec(:,2)": [0, 4, 0], "lattvec(:,3)": [0, 0, 4],
-                        "positions(:,1)": [0, 0, 0]},
-            "parameters": {"t": 300, "scalebroad": 1},
-            "flags": {"nonanalytic": False, "convergence": True},
-        }
-        return dict(stage=stage, groups=groups, assets={"FORCE_CONSTANTS_2ND": DIGEST, "FORCE_CONSTANTS_3RD": DIGEST})
-    c = example("scf.json")
-    c["stage"] = stage
-    for name in ["charge-density.dat", "data-file-schema.xml", "wfc1.dat"]:
-        c["assets"]["out/demo.save/" + name] = DIGEST
-    if exe == "pw.x":
-        if stage.endswith("relax"):
-            c["groups"]["ions"] = {"ion_dynamics": "bfgs"}
-            c["groups"]["control"]["forc_conv_thr"] = 1e-4
-            if stage == "vc-relax":
-                c["groups"]["cell"] = {"cell_dynamics": "bfgs"}
-        if stage in {"bands", "nscf", "epw-nscf"}:
-            c["groups"]["system"]["nbnd"] = 8
-        if stage == "bands":
-            del c["mesh"], c["offset"]
-            c["path"] = [[0, 0, 0, 10], [0.5, 0, 0, 1]]
-        if stage == "epw-nscf":
-            del c["offset"]
-            c["origin"] = "positive"
-        return c
-    result = dict(stage=stage, assets=c["assets"])
-    if stage not in {"matdyn", "q2r"}:
-        result["prefix"] = "demo"
-    if exe == "epw.x":
-        epw = dict(nbndsub=4, dvscf_dir="./save", nk1=2, nk2=2, nk3=2, nq1=2, nq2=2, nq3=2)
-        if stage == "epw-coarse":
-            epw.update({"proj(1)": "X:s", "dis_win_max": 6, "dis_froz_max": 4})
-            result["assets"]["save/demo.dvscf_q1"] = DIGEST
-        else:
-            result["assets"].update({"out/demo.epmatwp1": DIGEST, "demo.ukk": DIGEST})
-            epw.update(nkf1=8, nkf2=8, nkf3=8, nqf1=8, nqf2=8, nqf3=8,
-                       ncarrier=1e17, nstemp=1, temps=[300], fsthick=0.5, degaussw=0.01)
-            if stage == "epw-ibte":
-                epw["mob_maxiter"] = 20
-        result["groups"] = {"inputepw": epw}
-        return result
-    result["assets"].update({"fc": DIGEST, "dyn0": DIGEST})
-    result["groups"] = {
-        "ph": {"inputph": dict(tr2_ph=1e-12, fildyn="dyn", fildvscf="dvscf", epsil=False, nq1=2, nq2=2, nq3=2)},
-        "projwfc": {"projwfc": dict(filpdos="pdos", deltae=0.1)},
-        "dos": {"dos": dict(fildos="total", deltae=0.1)},
-        "bands-pp": {"bands": dict(filband="bands.dat")},
-        "q2r": {"input": dict(fildyn="dyn", flfrc="fc", zasr="crystal")},
-        "matdyn": {"input": dict(flfrc="fc", asr="crystal", flfrq="freq")},
-    }[stage]
-    if stage == "matdyn":
-        result["path"] = [[0, 0, 0, 10], [0.5, 0, 0, 1]]
-    return result
+from tools.teflow.examples import DIGEST, example, model
 
 
 class InputTests(unittest.TestCase):
+    def test_q2r_qe_xml_names_and_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            files = {"si.dyn0":b"2 2 2\n2\n", "si.dyn1.xml":b"one", "si.dyn2.xml":b"two"}
+            card = model("q2r")
+            card["groups"]["input"]["fildyn"] = "si.dyn.xml"
+            card["assets"] = {k:hashlib.sha256(v).hexdigest() for k,v in files.items()}
+            for k,v in files.items():
+                (folder/k).write_bytes(v)
+            for complete in (True, False):
+                if not complete:
+                    del card["assets"]["si.dyn2.xml"]
+                prepared, result = jobkit.plan(json.dumps(card))
+                for k,v in prepared.items():
+                    (folder/k).write_bytes(v)
+                if complete:
+                    self.assertTrue(verify(folder, prepared, result, folder)["asset_bytes_checked"])
+                else:
+                    with self.assertRaisesRegex(ValueError, "动力学矩阵"):
+                        verify(folder, prepared, result, folder)
+            del card["assets"]["si.dyn0"]
+            with self.assertRaisesRegex(ValueError,"索引"):
+                jobkit.plan(json.dumps(card))
+
     def test_all_stages_render_and_verify_without_jobs(self):
         self.assertEqual(len(STAGES), 27)
         with tempfile.TemporaryDirectory() as temp:

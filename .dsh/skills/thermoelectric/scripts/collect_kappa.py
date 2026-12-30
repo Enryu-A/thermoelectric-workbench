@@ -15,46 +15,44 @@ import os
 import sys
 import csv
 import re
+import math
 import argparse
 
 
 def read_kappa(path):
     """读 BTE.KappaTensorVsT_* : 每行 T + 9 个张量分量 (xx xy xz yx yy yz zx zy zz)"""
-    rows = []
-    with open(path, 'r', errors='ignore') as f:
-        for ln in f:
-            tok = ln.split()
-            if len(tok) < 10:
+    rows, seen = [], set()
+    iterative = os.path.basename(path).lower().endswith("_conv")
+    with open(path, encoding="utf-8-sig") as f:
+        for line_no, line in enumerate(f, 1):
+            fields = line.partition("#")[0].split()
+            if not fields:
                 continue
             try:
-                v = [float(x) for x in tok[:10]]
+                values = [float(x.replace("D", "E").replace("d", "e")) for x in fields]
             except ValueError:
-                continue
-            T = v[0]
-            kxx, kyy, kzz = v[1], v[5], v[9]
-            rows.append((T, kxx, kyy, kzz, (kxx + kyy + kzz) / 3.0))
+                raise ValueError(f"{path} 第 {line_no} 行不是数值表") from None
+            if len(values) not in (10, 11) or not all(map(math.isfinite, values)):
+                raise ValueError(f"{path} 第 {line_no} 行须为温度、九个张量分量和可选步数")
+            if iterative and (len(values) != 11 or values[-1] < 1 or not values[-1].is_integer()):
+                raise ValueError("CONV 缺有效迭代步数")
+            T = values[0]
+            if T <= 0 or T in seen:
+                raise ValueError("无效温度或重复温度")
+            seen.add(T)
+            xx, yy, zz = values[1], values[5], values[9]
+            rows.append((T, xx, yy, zz, (xx+yy+zz)/3.0))
     return rows
 
 
 def pick_T(rows, T):
-    """取最接近 T 的一行。返回 (行, 是否精确命中)。
-
-    各档目录的温度范围可能不一致（有的是 300..900 步长 100，
-    有的是 290..910），此时「取最接近的一行」会让不同档位比较**不同温度**的 κ，
-    却看不出任何异常。所以这里把是否精确命中返回给调用方，由 main() 统一核对。
-    """
-    if not rows:
-        return None, False
-    best = min(rows, key=lambda r: abs(r[0] - T))
-    exact = abs(best[0] - T) <= 1e-6
-    if not exact:
-        print('  注意: 没有 %g K, 取最接近的 %g K（相差 %g K）'
-              % (T, best[0], abs(best[0] - T)))
-    return best, exact
+    """禁止以邻近温度代替请求值。"""
+    hit = next((row for row in rows if row[0] == T), None)
+    return hit, hit is not None
 
 
 def guess_x(name):
-    m = re.search(r'(\d+\.?\d*)', name)
+    m = re.search(r'(\d+\.?\d*)', os.path.basename(os.path.normpath(name)))
     return float(m.group(1)) if m else None
 
 
@@ -71,6 +69,12 @@ def main():
     ap.add_argument('--out', default='kappa_summary')
     args = ap.parse_args()
 
+    if not math.isfinite(args.T) or args.T <= 0:
+        ap.error("温度须为有限正数")
+    if args.xvals is not None and (len(args.xvals) != len(args.dirs) or not all(map(math.isfinite, args.xvals))):
+        ap.error("横轴须与目录一一对应且全部有限")
+    if any(os.path.lexists(args.out + ext) for ext in (".csv", ".png")):
+        ap.error("目标已存在，请改用新 --out")
     if args.file == 'sg':
         print('=' * 72)
         print('!! 警告: 你选了 --file sg = BTE.KappaTensorVsT_sg')
@@ -85,38 +89,18 @@ def main():
     data = []
     for d in args.dirs:
         p = os.path.join(d, fname)
-        if not os.path.exists(p):
-            print('[skip] %s: 找不到 %s' % (d, fname))
-            continue
-        rows = read_kappa(p)
+        try:
+            rows = read_kappa(p)
+        except (ValueError, OSError) as exc:
+            ap.error(str(exc))
         hit, exact = pick_T(rows, args.T)
-        if hit is None:
-            print('[skip] %s: 文件为空' % d)
-            continue
+        if not exact:
+            ap.error(f"{d} 缺少 {args.T:g} K，停止跨温度比较")
         data.append((d, hit, exact))
         print('%-8s %s K   kappa_avg = %.4f  (xx %.4f  yy %.4f  zz %.4f)'
               % (d, ('%g' % hit[0]), hit[4], hit[1], hit[2], hit[3]))
 
-    if not data:
-        sys.exit('没有可用结果')
-
-    # ★ 温度一致性核对：不同档位若取到了不同温度，κ 的比较无效。
-    Ts = sorted({hit[0] for _, hit, _ in data})
-    if len(Ts) > 1:
-        print('')
-        print('=' * 72)
-        print('!! 各档取到的温度不一致：%s' % '、'.join('%g K' % t for t in Ts))
-        print('!! 每一档用的是「最接近 --T %g 的那一行」，温度不同则 κ 不可直接比较。'
-              % args.T)
-        for d, hit, exact in data:
-            if not exact:
-                print('!!   %s 取到 %g K（不是 %g K）' % (d, hit[0], args.T))
-        print('!! 请把各档的温度范围统一后重跑，或用 --T 选一个所有档都有的温度。')
-        print('=' * 72)
-    elif not all(exact for _, _, exact in data):
-        print('（注意：有档位不是精确命中 %g K，见上面的逐行提示）' % args.T)
-
-    if args.xvals and len(args.xvals) == len(data):
+    if args.xvals:
         xs = list(args.xvals)
     else:
         xs = [guess_x(d[0]) for d in data]
@@ -131,7 +115,7 @@ def main():
         print('%-10s %10.4f %9.2f%% %10.3f' % (d, hit[4], dev, x))
 
     out_csv = args.out + '.csv'
-    with open(out_csv, 'w', newline='') as f:
+    with open(out_csv, 'x', encoding='utf-8', newline='') as f:
         w = csv.writer(f)
         w.writerow(['dir', 'T', 'kappa_avg', 'kappa_xx', 'kappa_yy',
                     'kappa_zz', 'x', 'dev_vs_last_percent'])
@@ -158,12 +142,14 @@ def main():
     ax.axhline(ref * 1.02, ls=':', lw=1, color='gray')
     ax.axhline(ref * 0.98, ls=':', lw=1, color='gray')
     ax.set_xlabel(args.xlabel)
-    ax.set_ylabel(r'$\kappa_L$ (W m$^{-1}$ K$^{-1}$) @ %g K' % args.T)
+    unit = 'W/(m K nm)' if args.file == 'sg' else 'W/(m K)'
+    ax.set_ylabel(f'{args.file.upper()} ({unit}) @ {args.T:g} K')
     ax.set_title('Third-order IFC cutoff convergence')
     ax.grid(alpha=0.3, ls='--')
     fig.tight_layout()
     png = args.out + '.png'
-    fig.savefig(png)
+    with open(png, 'xb') as stream:
+        fig.savefig(stream, format='png')
     print('写入 %s' % png)
 
 

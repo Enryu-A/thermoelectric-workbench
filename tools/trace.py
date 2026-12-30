@@ -21,10 +21,16 @@ def label(value):
 
 
 def convert(args):
+    return convert_slices(args, {args.temperature: (args.tau_fs, args.kl_conv)})
+
+
+def convert_slices(args, conditions):
+    """Evaluate exact T slices in one pass. Each entry gives transport time (fs) and kL (W/m/K)."""
     raw = args.input.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     records = []
     seen = set()
+    matched = set()
     for line_no, line in enumerate(raw.decode("utf-8-sig").splitlines(), start=1):
         row = line.partition("#")[0].split()
         if not row:
@@ -35,25 +41,27 @@ def convert(args):
         if not all(map(math.isfinite, values)) or values[1] <= 0:
             raise ValueError(f"line {line_no}: invalid numbers or temperature")
         ef, temperature, count, _, seebeck, sigma_rate, _, closed_rate, _, _ = values
-        if temperature != args.temperature or count == 0:
+        if temperature not in conditions or count == 0:
             continue
         if (count > 0) != (args.positive_means == args.carrier):
             continue
         density = abs(count) * 1e24 / args.volume_a3
-        if density in seen:
+        if (temperature, density) in seen:
             raise ValueError(f"line {line_no}: duplicate concentration")
-        seen.add(density)
-        seconds = args.tau_fs * 1e-15
+        seen.add((temperature, density))
+        matched.add(temperature)
+        tau_fs, kl = conditions[temperature]
+        seconds = tau_fs * 1e-15
         sigma = sigma_rate * seconds
         closed = closed_rate * seconds
         power = seebeck * seebeck * sigma
         electronic = closed - power * temperature
-        total = electronic + args.kl_conv
+        total = electronic + kl
         if density <= 0 or sigma <= 0 or electronic < 0 or total <= 0:
             raise ValueError(f"line {line_no}: check units, conductivity and thermal terms")
         results = dict(T_K=temperature, n_cm3=density, Ef_Ry=ef, S_uVK=seebeck * 1e6,
-                       sigma_Sm=sigma, tau_fs=args.tau_fs, ke_closed_WmK=closed,
-                       ke_open_WmK=electronic, kL_WmK=args.kl_conv, PF_mWmK2=power * 1e3,
+                       sigma_Sm=sigma, tau_fs=tau_fs, ke_closed_WmK=closed,
+                       ke_open_WmK=electronic, kL_WmK=kl, PF_mWmK2=power * 1e3,
                        total_WmK=total, ZT=power * temperature / total)
         if not all(map(math.isfinite, results.values())):
             raise ValueError(f"line {line_no}: result outside numerical range")
@@ -61,7 +69,7 @@ def convert(args):
                             method="BoltzTraP", direction="isotropic", basis="scalar", scattering="CRTA",
                             tau_kind="constant", kL_method="CONV", status="ok",
                             evidence=f"sha256-{digest}-line-{line_no}", **results))
-    if not records:
+    if not records or matched != conditions.keys():
         raise ValueError("no rows for the requested temperature and carrier")
     return records
 
