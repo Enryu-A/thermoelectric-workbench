@@ -57,7 +57,38 @@ const Physics = (() => {
     if (!x.length||x.length!==y.length||![...x,...y].every(finite)) return null
     const signed=scalar(x.map((n,i)=>n-y[i]))
     const denom=Math.abs(scalar(y))
-    return {signed,abs:Math.abs(signed),percent:denom===0?null:Math.abs(signed)/denom*100}
+    const percent=denom===0?null:Math.abs(signed)/denom*100
+    // Operand-scale rounding only selects a comparison path. It never raises the tolerance.
+    const eps=8*Number.EPSILON*Math.max(...x.map(Math.abs),...y.map(Math.abs))
+    return {signed,abs:Math.abs(signed),percent,eps,
+      epsPercent:percent===null?null:eps/denom*100+8*Number.EPSILON*percent}
+  }
+  // Compare the shortest round-trip decimal spellings at a boundary. The same
+  // infinity norm and previous-reading denominator apply to scalars and tensors.
+  function decimalParts(value) {
+    const [mantissa,exponent='0']=String(value).split('e')
+    const places=(mantissa.split('.')[1]||'').length
+    return [BigInt(mantissa.replace('.','')),Number(exponent)-places]
+  }
+  function within(d,mode,tolerance,current,previous) {
+    const diff=d?.[mode]
+    if (!finite(diff)) return false
+    const near=mode==='percent'?d.epsPercent:d.eps
+    if (Math.abs(diff-tolerance)>near) return diff<=tolerance
+    let [limit,exponent]=decimalParts(tolerance)
+    if (mode==='percent') {
+      const [denom,power]=decimalParts(Math.abs(scalar(previous)))
+      limit*=denom
+      exponent+=power-2
+    }
+    const y=vector(previous)
+    return vector(current).every((value,i)=>{
+      const [a,e]=decimalParts(value), [b,f]=decimalParts(y[i])
+      const origin=Math.min(e,f,exponent)
+      const factor=power=>10n**BigInt(power-origin)
+      const gap=a*factor(e)-b*factor(f)
+      return (gap<0n?-gap:gap)<=limit*factor(exponent)
+    })
   }
   function assess(set,metric,tolerance,mode='abs') {
     const rows=[], flags=new Set(), base=set.points.find(p=>!p.joint)
@@ -80,7 +111,7 @@ const Physics = (() => {
       if (mode==='percent'&&d&&d.percent===null) reasons.push('前值为零，相对变化未定义')
       const diff=d?.[mode]
       rows.push({p,v:scalar(value),d,reason:reasons.join(' · '),
-        pass:!set.partial&&!reasons.length&&validTol&&finite(diff)?diff<=tolerance:null})
+        pass:!set.partial&&!reasons.length&&validTol&&finite(diff)?within(d,mode,tolerance,value,last.values[metric]):null})
       if (p.joint) continue
       if (reasons.length) flags.add('存在未核实或不可比档位')
       last=reasons.length?null:p
@@ -89,7 +120,7 @@ const Physics = (() => {
     if (usable.length<3) flags.add('不足三档')
     // Both successive changes and the end-to-end drift of the last three levels must be small.
     const drift=usable.length>=3?delta(usable.at(-1).p.values[metric],usable.at(-3).p.values[metric]):null
-    const stable=flags.size?null:usable.slice(-2).every(r=>r.pass===true)&&finite(drift?.[mode])&&drift[mode]<=tolerance
+    const stable=flags.size?null:usable.slice(-2).every(r=>r.pass===true)&&within(drift,mode,tolerance,usable.at(-1).p.values[metric],usable.at(-3).p.values[metric])
     return {rows,flags:[...flags],drift,stable}
   }
 
