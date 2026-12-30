@@ -243,11 +243,16 @@ def epw_values(text):
     temps = re.findall(rf"^[ \t]*Temperature[ \t]+({NUMBER})[ \t]+K[ \t]*$", text, FLAGS)
     if temps:
         result["temperatures_K"] = list(dict.fromkeys(number(s) for s in temps))
-    carriers = re.findall(r"\b(Hole|Elec(?:tron)?)\s+density\s+\[cm\^-3\]\s+"
-                          r"(?:Hole|Elec(?:tron)?)\s+mobility\b", text, FLAGS)
+    carriers = []
+    for density_kind, mobility_kind in re.findall(
+            r"\b(Hole|Elec(?:tron)?)[ \t]+density[ \t]+(?:\[cm\^-[23]\]|Population[ \t]+SR)[ \t]+"
+            r"(Hole|Elec(?:tron)?)[ \t]+mobility\b", text, FLAGS):
+        left = "hole" if density_kind.lower() == "hole" else "electron"
+        right = "hole" if mobility_kind.lower() == "hole" else "electron"
+        if left == right:
+            carriers.append(left)
     if carriers:
-        result["mobility_headers"] = sorted({"hole" if v.lower() == "hole" else "electron"
-                                             for v in carriers})
+        result["mobility_headers"] = sorted(set(carriers))
     return result
 
 

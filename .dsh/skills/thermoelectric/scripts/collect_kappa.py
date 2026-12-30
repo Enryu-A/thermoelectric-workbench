@@ -14,6 +14,7 @@
 import os
 import sys
 import csv
+import math
 import re
 import argparse
 
@@ -21,7 +22,7 @@ import argparse
 def read_kappa(path):
     """读 BTE.KappaTensorVsT_* : 每行 T + 9 个张量分量 (xx xy xz yx yy yz zx zy zz)"""
     rows = []
-    with open(path, 'r', errors='ignore') as f:
+    with open(path, 'r', encoding='utf-8', errors='ignore') as f:
         for ln in f:
             tok = ln.split()
             if len(tok) < 10:
@@ -29,6 +30,8 @@ def read_kappa(path):
             try:
                 v = [float(x) for x in tok[:10]]
             except ValueError:
+                continue
+            if not all(math.isfinite(x) for x in v):
                 continue
             T = v[0]
             kxx, kyy, kzz = v[1], v[5], v[9]
@@ -78,12 +81,16 @@ def main():
         print('!! 区分 RTA 和 CONV，另核迭代和网格收敛。')
         print('=' * 72)
 
+    if args.xvals is not None and len(args.xvals) != len(args.dirs):
+        ap.error('--xvals 数量（%d）与目录数（%d）不一致' % (len(args.xvals), len(args.dirs)))
+
     fname = {'conv': 'BTE.KappaTensorVsT_CONV',
              'rta': 'BTE.KappaTensorVsT_RTA',
              'sg': 'BTE.KappaTensorVsT_sg'}[args.file]
 
     data = []
-    for d in args.dirs:
+    matched_x = []
+    for idx, d in enumerate(args.dirs):
         p = os.path.join(d, fname)
         if not os.path.exists(p):
             print('[skip] %s: 找不到 %s' % (d, fname))
@@ -94,6 +101,8 @@ def main():
             print('[skip] %s: 文件为空' % d)
             continue
         data.append((d, hit, exact))
+        if args.xvals is not None:
+            matched_x.append(args.xvals[idx])
         print('%-8s %s K   kappa_avg = %.4f  (xx %.4f  yy %.4f  zz %.4f)'
               % (d, ('%g' % hit[0]), hit[4], hit[1], hit[2], hit[3]))
 
@@ -116,8 +125,8 @@ def main():
     elif not all(exact for _, _, exact in data):
         print('（注意：有档位不是精确命中 %g K，见上面的逐行提示）' % args.T)
 
-    if args.xvals and len(args.xvals) == len(data):
-        xs = list(args.xvals)
+    if args.xvals is not None:
+        xs = matched_x
     else:
         xs = [guess_x(d[0]) for d in data]
         if any(x is None for x in xs):
@@ -131,7 +140,7 @@ def main():
         print('%-10s %10.4f %9.2f%% %10.3f' % (d, hit[4], dev, x))
 
     out_csv = args.out + '.csv'
-    with open(out_csv, 'w', newline='') as f:
+    with open(out_csv, 'w', encoding='utf-8', newline='') as f:
         w = csv.writer(f)
         w.writerow(['dir', 'T', 'kappa_avg', 'kappa_xx', 'kappa_yy',
                     'kappa_zz', 'x', 'dev_vs_last_percent'])
@@ -164,6 +173,7 @@ def main():
     fig.tight_layout()
     png = args.out + '.png'
     fig.savefig(png)
+    plt.close(fig)
     print('写入 %s' % png)
 
 

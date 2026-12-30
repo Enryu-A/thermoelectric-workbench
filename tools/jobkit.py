@@ -75,14 +75,29 @@ def main(argv=None):
             files, card = plan(a.card.read_text(encoding="utf-8-sig"))
             core.need(not a.folder.is_symlink() and a.folder.resolve() == a.folder.absolute(),
                       "请使用无链接、不含父级回跳的候选目录")
-            if a.action == "build":
-                a.folder.mkdir()
-                for name, data in files.items():
-                    with (a.folder / name).open("xb") as out:
-                        out.write(data)
-            core.need({p.name for p in a.folder.iterdir()} == files.keys(),
-                      "候选目录文件清单改变。实际依赖请单独置于 --assets 指定的目录")
-            result = core.verify(a.folder, files, card, a.assets)
+            created = []
+            made_dir = False
+            try:
+                if a.action == "build":
+                    a.folder.mkdir()
+                    made_dir = True
+                    for name, data in files.items():
+                        target = a.folder / name
+                        with target.open("xb") as out:
+                            out.write(data)
+                        created.append(target)
+                core.need({p.name for p in a.folder.iterdir()} == files.keys(),
+                          "候选目录文件清单改变。实际依赖请单独置于 --assets 指定的目录")
+                result = core.verify(a.folder, files, card, a.assets)
+            except Exception:
+                if made_dir:
+                    for target in created:
+                        target.unlink(missing_ok=True)
+                    try:
+                        a.folder.rmdir()
+                    except OSError:
+                        pass
+                raise
             print(json.dumps(result | {"submitted": False, "scientific_release": False},
                              ensure_ascii=False, indent=2))
     except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError,

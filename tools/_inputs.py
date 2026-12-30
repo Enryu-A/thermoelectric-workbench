@@ -69,6 +69,7 @@ def literal(v, incar=False):
         return (" " if incar else ", ").join(literal(x, incar) for x in v)
     need(isinstance(v, str) and v.strip() and not re.search(r"[\x00-\x1f'!;{}$\\]", v),
          "无效字符串或占位符")
+    need(not incar or not re.search(r"[#=]", v), "INCAR 字符串不能含注释或赋值符")
     need(not v.startswith(("/", "~")) and ".." not in v.split("/"), "仅允许作业内相对路径")
     return v if incar else "'" + v + "'"
 
@@ -129,8 +130,11 @@ def groups_text(groups, order, required, fixed):
         need(re.fullmatch(r"[a-z][a-z0-9_]*(\([0-9,:]+\))?", k), f"字段无效 {key}")
         if k in ("nbnd", "nbndsub", "nstemp", "natoms", "nelements") or re.fullmatch("n[kq]f?[123]", k):
             need(positive(val), f"{key} 应为正整数")
-        if k in ("ecutwfc", "ecutrho", "conv_thr", "tr2_ph", "deltae", "degaussw", "lfactor", "scalebroad"):
+        if k in ("ecutwfc", "ecutrho", "conv_thr", "tr2_ph", "deltae", "degaussw", "fsthick",
+                 "forc_conv_thr", "lfactor", "scalebroad"):
             need(number(val) and val > 0, f"{key} 应为正数")
+        if k == "degauss":
+            need(number(val) and val >= 0, f"{key} 不得为负")
         if k in ("recover", "restart", "selecqread", "epbread"):
             need(val is False, "常规模板禁止隐式重启或复用旧筛选")
         if k == "restart_mode":
@@ -151,15 +155,20 @@ def make_input(card, spec):
     fields = {"stage", "assets", "groups"}
     if exe == "vasp_std":
         tags = card["tags"]
+        need(isinstance(tags, dict), "tags 须为对象")
         need(set(card) == fields - {"groups"} | {"tags"}, "核对 VASP 顶层字段")
         need(not tags.keys() & fixed.keys(), "不要覆盖固定 INCAR 标签")
         need(set(spec["required"]) <= tags.keys(), "缺少必需 INCAR 标签")
         need(all(re.fullmatch("[A-Z][A-Z0-9_]*", k) for k in tags), "INCAR 标签须大写")
         need({"POSCAR", "KPOINTS", "POTCAR"} <= assets.keys(), "缺少 VASP 输入摘要")
         need(all(number(tags[k]) and tags[k] > 0 for k in ("ENCUT", "EDIFF")), "核对 ENCUT 和 EDIFF")
+        if "EDIFFG" in tags:
+            need(number(tags["EDIFFG"]) and tags["EDIFFG"] != 0, "核对 EDIFFG")
         need(type(tags["ISTART"]) is int and tags["ISTART"] in (0, 1, 2), "核对 ISTART")
         for key in ("ISMEAR", "NSW", "IBRION", "ISIF", "ISYM", "LORBIT", "NEDOS", "NFREE"):
             need(key not in tags or type(tags[key]) is int, f"{key} 须为整数")
+        for key in ("NEDOS", "NFREE"):
+            need(key not in tags or positive(tags[key]), f"{key} 须为正整数")
         if stage == "vasp-relax":
             need(positive(tags["NSW"]) and tags["IBRION"] in (1, 2, 3), "该模板仅支持常规结构优化")
         charge = fixed.get("ICHARG", tags.get("ICHARG", 2 if tags["ISTART"] == 0 else 0))
@@ -193,7 +202,9 @@ def make_input(card, spec):
         if "t" in params:
             need(number(params["t"]) and params["t"] > 0, "指定正温度")
         else:
-            need(0 < params["t_min"] <= params["t_max"] and params["t_step"] > 0, "温区错误")
+            need({"t_min", "t_max", "t_step"} <= params.keys()
+                 and all(number(params[k]) for k in ("t_min", "t_max", "t_step"))
+                 and 0 < params["t_min"] <= params["t_max"] and params["t_step"] > 0, "温区错误")
         need(type(groups["flags"]["nonanalytic"]) is bool, "显式指定非解析修正")
         if groups["flags"]["nonanalytic"]:
             for i in range(1, 4):
@@ -210,6 +221,8 @@ def make_input(card, spec):
         need(all("pseudo/" + r[2] in assets for r in card["species"]), "缺少对应 UPF 摘要")
         if groups["system"]["occupations"] == "smearing":
             need({"smearing", "degauss"} <= groups["system"].keys(), "缺少展宽方法或宽度")
+            need(number(groups["system"]["degauss"]) and groups["system"]["degauss"] > 0,
+                 "smearing 要求正的 degauss")
     if stage not in ("matdyn", "q2r"):
         fields.add("prefix")
         prefix = filename(card["prefix"])
@@ -231,6 +244,17 @@ def make_input(card, spec):
         title = "EPW " + stage + "\n"
         g = groups["inputepw"]
         need("dis_win_min" not in g, "目标版不采用 dis_win_min，核对 bands_skipped")
+        need(all(positive(g.get(f"nk{i}")) and positive(g.get(f"nq{i}"))
+                 and g[f"nk{i}"] % g[f"nq{i}"] == 0 for i in (1, 2, 3)),
+             "逐轴 nk 应为 nq 的整数倍")
+        for key in ("dis_froz_min", "dis_froz_max", "dis_win_max"):
+            if key in g:
+                need(number(g[key]), f"{key} 应为有限实数")
+        if "dis_froz_min" in g and "dis_froz_max" in g:
+            need(g["dis_froz_min"] < g["dis_froz_max"], "冻结窗上下界无效")
+        if "dis_win_max" in g:
+            need(all(g[k] <= g["dis_win_max"] for k in ("dis_froz_min", "dis_froz_max") if k in g),
+                 "冻结窗超出外窗")
         if g.get("efermi_read"):
             need(number(g["fermi_energy"]), "缺少能量参考")
         for axis in ("k", "q"):
@@ -245,7 +269,8 @@ def make_input(card, spec):
             need(any(k.startswith(folder) and "dvscf" in k for k in assets), "缺少势微扰")
         else:
             need(f"out/{prefix}.epmatwp1" in assets, "须在 out/ 下给出匹配前缀的粗网格矩阵")
-            need(0 < 4*g["degaussw"] < g["fsthick"], "核实展宽和窗口")
+            need(number(g["degaussw"]) and number(g["fsthick"]) and 0 < 4*g["degaussw"] < g["fsthick"],
+                 "核实展宽和窗口")
             if stage == "epw-ibte":
                 need(positive(g["mob_maxiter"]), "核对迭代上限")
             temps = g["temps"]
