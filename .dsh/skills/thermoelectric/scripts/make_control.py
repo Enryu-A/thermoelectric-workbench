@@ -15,6 +15,7 @@
 不读的东西（用命令行给）：ngrid、scell、温度、scalebroad、norientations
 """
 import argparse
+import math
 import os
 import sys
 
@@ -22,15 +23,23 @@ import sys
 def read_poscar(fn):
     if not os.path.exists(fn):
         sys.exit("找不到 " + fn)
-    with open(fn) as f:
+    with open(fn, encoding="utf-8-sig") as f:
         lines = [l.rstrip("\n") for l in f]
 
     scale = float(lines[1].split()[0])
+    if not math.isfinite(scale) or scale == 0:
+        sys.exit("%s 的比例因子无效：%g" % (fn, scale))
     lat = [[float(x) for x in lines[i].split()[:3]] for i in (2, 3, 4)]
 
     # ★ 负比例下的**坐标缩放系数**：见下面对 Cartesian
     #   坐标的说明。正比例时恒为 1（坐标只受第 2 行的 scale 影响）。
     coord_factor = 1.0
+
+    det = (lat[0][0] * (lat[1][1] * lat[2][2] - lat[1][2] * lat[2][1])
+           - lat[0][1] * (lat[1][0] * lat[2][2] - lat[1][2] * lat[2][0])
+           + lat[0][2] * (lat[1][0] * lat[2][1] - lat[1][1] * lat[2][0]))
+    if not math.isfinite(det) or abs(det) < 1e-12:
+        sys.exit("%s 的晶格矢量行列式为 0（晶胞退化），请核查原胞。" % fn)
 
     # ★ 负比例因子：按 VASP 的 POSCAR 规范，第 2 行给负数时
     #   它的**绝对值是目标体积（Å³）**，程序据此整体缩放晶格矢量，使 |det| 等于
@@ -40,12 +49,6 @@ def read_poscar(fn):
     #   这里统一折算成**正数比例**：先按目标体积求出各向同性的缩放系数，再把
     #   scale 归一为 1.0（晶格已含绝对 Å）。这样后面所有 `v * scale` 都自动正确。
     if scale < 0:
-        det = (lat[0][0] * (lat[1][1] * lat[2][2] - lat[1][2] * lat[2][1])
-               - lat[0][1] * (lat[1][0] * lat[2][2] - lat[1][2] * lat[2][0])
-               + lat[0][2] * (lat[1][0] * lat[2][1] - lat[1][1] * lat[2][0]))
-        if abs(det) < 1e-12:
-            sys.exit("%s 的晶格矢量行列式为 0（晶胞退化），无法按负比例因子 %g "
-                     "换算目标体积 %g Å³。" % (fn, scale, abs(scale)))
         factor = (abs(scale) / abs(det)) ** (1.0 / 3.0)
         lat = [[v * factor for v in row] for row in lat]
         coord_factor = factor
@@ -69,6 +72,13 @@ def read_poscar(fn):
         counts = [int(x) for x in lines[6].split()]
         mode = lines[7].strip()
         pos_start = 8
+
+    # VASP POSCAR/CONTCAR 在坐标模式前可能有可选的 Selective dynamics 行
+    if mode.lower().startswith("s"):
+        mode = lines[pos_start].strip()
+        pos_start += 1
+    if not mode or mode[0].lower() not in ("d", "c", "k"):
+        sys.exit("%s 的坐标模式无效（需 Direct 或 Cartesian）：%r" % (fn, mode))
 
     natoms = sum(counts)
     positions = []
@@ -101,7 +111,7 @@ def read_born(fn, natoms):
     if not os.path.exists(fn):
         sys.exit("找不到 %s —— ShengBTE 需要介电张量和 Born 电荷" % fn)
     vals = []
-    with open(fn) as f:
+    with open(fn, encoding="utf-8-sig") as f:
         lines = [l for l in f if l.strip() and not l.strip().startswith("#")]
 
     # 第一行是因子（单个数字，如 14.399652）或关键字 "default"，要跳过
@@ -150,6 +160,18 @@ def main():
                     help="纯 RTA（convergence=.FALSE.），默认是迭代解 BTE")
     args = ap.parse_args()
 
+    if any(n <= 0 for n in args.ngrid) or any(n <= 0 for n in args.scell):
+        ap.error("--ngrid 和 --scell 必须全为正整数")
+    if (not all(math.isfinite(t) for t in args.T)
+            or not (0 < args.T[0] <= args.T[1]) or args.T[2] <= 0):
+        ap.error("--T 须满足 0 < TMIN <= TMAX 且 TSTEP > 0")
+    if not math.isfinite(args.scalebroad) or args.scalebroad <= 0:
+        ap.error("--scalebroad 必须为有限正数")
+    if not math.isfinite(args.lfactor) or args.lfactor <= 0:
+        ap.error("--lfactor 必须为有限正数")
+    if args.norientations not in (0, 1, 2, 3):
+        ap.error("--norientations 仅支持 0、1、2 或 3")
+
     scale, lat, elements, counts, positions, natoms = read_poscar(args.poscar)
     eps, z = read_born(args.born, natoms)
 
@@ -183,10 +205,9 @@ def main():
         for r in range(3):
             w("    born(:,%d,%d)= %s" % (r + 1, i + 1, fmt3(z[i][r])))
     w("    scell(:)=%d %d %d" % tuple(args.scell))
-    if args.norientations > 0:
-        w("    orientations(:,1)=1 0 0")
-        w("    orientations(:,2)=0 1 0")
-        w("    orientations(:,3)=0 0 1")
+    basis_dirs = ("1 0 0", "0 1 0", "0 0 1")
+    for idx in range(args.norientations):
+        w("    orientations(:,%d)=%s" % (idx + 1, basis_dirs[idx]))
     w("&end")
     w("")
     w("&parameters")
@@ -197,7 +218,7 @@ def main():
     w("&end")
     w("")
     w("&flags")
-    w("    convergence=.%s" % ("FALSE" if args.no_iter else "TRUE"))
+    w("    convergence=.%s." % ("FALSE" if args.no_iter else "TRUE"))
     w("&end")
 
     print("\n".join(out))

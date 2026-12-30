@@ -152,6 +152,23 @@ class Precheck(Sandbox):
         r = self.pair("int_mob=.true.", log=both)
         self.assertEqual(r["epw2"]["channel"], "both")
         self.assertEqual(r["outputs"]["epw2"]["values"]["mobility_headers"], ["electron", "hole"])
+        # Format B (prtmob, IBTE two-line header) must also be matched so wrong-carrier logs fail.
+        prtmob_hole = ("Temp Fermi Hole density Population SR Hole mobility\n"
+                       "[K] [eV] [cm^-3] [h per cell] [cm^2/Vs]\n")
+        prtmob_elec = prtmob_hole.replace("Hole", "Electron").replace("[h ", "[e ")
+        mesh = "nkf1=8 nkf2=8 nkf3=8 nqf1=8 nqf2=8 nqf3=8 iterative_bte=.true."
+        ibte_log = log.replace(head, prtmob_hole)
+        r_hole = self.pair(mesh, log=ibte_log)
+        self.assertEqual(r_hole["outputs"]["epw2"]["values"]["mobility_headers"], ["hole"])
+        self.pair(mesh, log=log.replace(head, prtmob_elec), code=1)
+        r_both = self.pair(mesh + " int_mob=.true.", log=log.replace(head, prtmob_hole + prtmob_elec))
+        self.assertEqual(r_both["outputs"]["epw2"]["values"]["mobility_headers"], ["electron", "hole"])
+        # 2D Format A [cm^-2] is recognized; mismatched density/mobility headers are ignored.
+        r_2d = self.pair(log=log.replace("[cm^-3]", "[cm^-2]"))
+        self.assertEqual(r_2d["outputs"]["epw2"]["values"]["mobility_headers"], ["hole"])
+        mismatched = log.replace("Hole mobility", "Electron mobility")
+        r_bad = self.pair(log=mismatched)
+        self.assertNotIn("mobility_headers", r_bad["outputs"]["epw2"]["values"])
 
     def test_plot_and_projection_constraints(self):
         for opts in ("band_plot=.true. nkf1=1 nkf2=1 nkf3=1",

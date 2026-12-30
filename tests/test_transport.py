@@ -127,6 +127,74 @@ class Calculation(unittest.TestCase):
         # 分数坐标 0.5/2 不随全局长度缩放而变。
         self.assertAlmostEqual(positions[0][0], 0.25)
 
+    def test_make_control_syntax_selective_dynamics_and_bounds(self):
+        self.write("BORN", "1\n1 0 0 0 1 0 0 0 1\n0 0 0 0 0 0 0 0 0\n")
+        self.write("POSCAR", "Si\n1.0\n2 0 0\n0 2 0\n0 0 2\nSi\n1\nSelective dynamics\nDirect\n0.25 0 0 T T F\n")
+        res = self.cli("make_control", "--ngrid", "4", "4", "4", "--norientations", "2")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("convergence=.TRUE.", res.stdout)
+        self.assertIn("orientations(:,1)=1 0 0", res.stdout)
+        self.assertIn("orientations(:,2)=0 1 0", res.stdout)
+        self.assertNotIn("orientations(:,3)", res.stdout)
+        self.assertIn("0.25000000", res.stdout)
+        res_rta = self.cli("make_control", "--no-iter")
+        self.assertEqual(res_rta.returncode, 0, res_rta.stderr)
+        self.assertIn("convergence=.FALSE.", res_rta.stdout)
+        for bad_args in (("--norientations", "4"), ("--norientations", "-1"),
+                         ("--ngrid", "0", "4", "4"), ("--T", "500", "300", "50"),
+                         ("--T", "300", "500", "0"), ("--lfactor", "0")):
+            with self.subTest(bad_args=bad_args):
+                self.assertNotEqual(self.cli("make_control", *bad_args).returncode, 0)
+
+    def test_calc_cij_unstable_degenerate_and_locale(self):
+        # Degenerate C11 == C12 with C44 > 0 must not crash with ZeroDivisionError.
+        for axis, tag in enumerate(("e1", "e2", "e3", "e6", "e4", "e5")):
+            for suffix, sign in (("p", -1), ("m", 1)):
+                folder = self.work / "deg" / (tag + suffix)
+                folder.mkdir(parents=True)
+                values = [10, 10, 10, 0, 0, 0] if axis < 3 else [0] * 6
+                if axis >= 3:
+                    values[axis] = 6
+                self.write(folder / "OUTCAR", "in kB " + " ".join(str(sign * x) for x in values) + "\n")
+        res = self.cli("calc_cij", "--dir", "deg", "--strain", "0.01", "--outdir", "out_deg")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("不通过，结构可能失稳", res.stdout)
+        self.assertTrue((self.work / "out_deg/elastic.txt").is_file())
+        # Negative Cij under non-UTF8 locale must not raise UnicodeEncodeError.
+        for axis, tag in enumerate(("e1", "e2", "e3", "e6", "e4", "e5")):
+            for suffix, sign in (("p", 1), ("m", -1)):
+                folder = self.work / "neg" / (tag + suffix)
+                folder.mkdir(parents=True)
+                values = [6, 6, 6, 0, 0, 0] if axis < 3 else [0] * 6
+                values[axis] = 18 if axis < 3 else 6
+                self.write(folder / "OUTCAR", "in kB " + " ".join(str(sign * x) for x in values) + "\n")
+        env = dict(os.environ, PYTHONUTF8="0")
+        p = subprocess.run([sys.executable, "-B", str(SCRIPTS / "calc_cij.py"),
+                            "--dir", "neg", "--strain", "0.01", "--outdir", "out_neg"],
+                           cwd=self.work, env=env, capture_output=True, timeout=45)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        saved = (self.work / "out_neg/elastic.txt").read_text(encoding="utf-8")
+        self.assertIn("e1p/ 与 e1m/", saved)
+        for bad in ("0", "-0.01", "nan"):
+            with self.subTest(strain=bad):
+                self.assertNotEqual(self.cli("calc_cij", "--dir", "deg", "--strain", bad).returncode, 0)
+
+    def test_collect_kappa_xvals_alignment_and_nonfinite(self):
+        (self.work / "N4").mkdir()
+        (self.work / "N6").mkdir()
+        self.write("N4/BTE.KappaTensorVsT_CONV",
+                   "300 nan 0 0 0 10 0 0 0 10 5\n300 10 0 0 0 10 0 0 0 10 5\n")
+        self.write("N6/BTE.KappaTensorVsT_CONV", "300 12 0 0 0 12 0 0 0 12 5\n")
+        res = self.cli("collect_kappa", "N4", "N5", "N6",
+                       "--xvals", "4.5", "5.5", "6.5", "--out", "kres")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        with (self.work / "kres.csv").open(encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([(r["dir"], float(r["x"]), float(r["kappa_avg"])) for r in rows],
+                         [("N4", 4.5, 10.0), ("N6", 6.5, 12.0)])
+        bad = self.cli("collect_kappa", "N4", "N6", "--xvals", "4.5", "--out", "kbad")
+        self.assertNotEqual(bad.returncode, 0)
+
     def test_ngrid_missing_row(self):
         """13 档连 FAIL 行都未写入时，也不能给出推荐。"""
         gate = SCRIPTS / "ngrid_gate.py"

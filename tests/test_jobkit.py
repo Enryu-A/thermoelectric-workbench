@@ -126,6 +126,47 @@ class InputTests(unittest.TestCase):
                 jobkit.plan(json.dumps(c))
         with self.assertRaises(ValueError):
             jobkit.plan('{"stage":"ph","stage":"q2r"}')
+        # ShengBTE temperature range: accept valid numeric range, reject bools/partial/inverted.
+        sheng_ok = model("shengbte")
+        sheng_ok["groups"]["parameters"] = {"t_min": 300, "t_max": 600, "t_step": 100, "scalebroad": 1}
+        self.assertIn(b"t_min = 300", jobkit.plan(json.dumps(sheng_ok))[0]["CONTROL"])
+        for params in ({"t_min": True, "t_max": True, "t_step": True, "scalebroad": 1},
+                       {"t_min": 300, "t_max": 600, "scalebroad": 1},
+                       {"t_min": 600, "t_max": 300, "t_step": 50, "scalebroad": 1},
+                       {"t_min": 300, "t_max": 600, "t_step": 0, "scalebroad": 1}):
+            bad_sheng = model("shengbte")
+            bad_sheng["groups"]["parameters"] = params
+            with self.subTest(params=params), self.assertRaises(ValueError):
+                jobkit.plan(json.dumps(bad_sheng))
+        # VASP INCAR: reject unquoted injection (# or =), bad EDIFFG, non-positive NEDOS/NFREE.
+        relax_ok = model("vasp-relax")
+        relax_ok["tags"]["EDIFFG"] = -0.01
+        self.assertIn(b"EDIFFG = -0.01", jobkit.plan(json.dumps(relax_ok))[0]["INCAR"])
+        for stage, key, val in (("vasp-scf", "PREC", "Accurate ENCUT = 100"),
+                                ("vasp-scf", "PREC", "Accurate # comment"),
+                                ("vasp-relax", "EDIFFG", True),
+                                ("vasp-relax", "EDIFFG", 0),
+                                ("vasp-dos", "NEDOS", 0),
+                                ("vasp-elastic", "NFREE", -2)):
+            bad_vasp = model(stage)
+            bad_vasp["tags"][key] = val
+            with self.subTest(stage=stage, key=key, val=val), self.assertRaises(ValueError):
+                jobkit.plan(json.dumps(bad_vasp))
+        # EPW windows, coarse mesh commensurability, bool fsthick, and QE smearing degauss.
+        for stage, updates in (("epw-coarse", {"dis_win_max": 4, "dis_froz_max": 6}),
+                               ("epw-coarse", {"dis_froz_min": 5, "dis_froz_max": 4}),
+                               ("epw-coarse", {"dis_froz_max": True}),
+                               ("epw-coarse", {"nk1": 3}),
+                               ("epw-ibte", {"fsthick": True}),
+                               ("epw-ibte", {"nk2": 3})):
+            bad_epw = model(stage)
+            bad_epw["groups"]["inputepw"].update(updates)
+            with self.subTest(stage=stage, updates=updates), self.assertRaises(ValueError):
+                jobkit.plan(json.dumps(bad_epw))
+        bad_smear = model("scf")
+        bad_smear["groups"]["system"].update(occupations="smearing", smearing="mv", degauss=0)
+        with self.assertRaises(ValueError):
+            jobkit.plan(json.dumps(bad_smear))
 
     def test_cli_and_immutable_candidates(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -156,6 +197,9 @@ class InputTests(unittest.TestCase):
             call("build", "input.json", "other")
             (paths / "POSCAR").write_bytes(b"changed")
             call("check", "input.json", "other", "--assets", "assets", rc=1)
+            # Failed build must clean up the newly created folder instead of leaving manifest.sha256 behind.
+            call("build", "input.json", "failed_build", "--assets", "assets", rc=1)
+            self.assertFalse((root / "failed_build").exists())
             (root / "other/INCAR").write_bytes(b"modified")
             call("check", "input.json", "other", rc=1)
             self.assertEqual((root / "other/INCAR").read_bytes(), b"modified")

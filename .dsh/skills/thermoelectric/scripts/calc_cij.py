@@ -16,7 +16,9 @@
 立方体系：C11 C12 C44 三个独立常数，其余由对称性给出。
 """
 import argparse
+import math
 import os
+import sys
 
 # Voigt 索引：0=xx 1=yy 2=zz 3=xy 4=yz 5=zx
 PAIRS = [
@@ -33,7 +35,7 @@ def last_stress(fn):
     """取 OUTCAR 里最后一条 'in kB' 的 6 个应力分量（kBar）。"""
     s = None
     try:
-        with open(fn, errors="ignore") as f:
+        with open(fn, encoding="utf-8", errors="ignore") as f:
             for line in f:
                 if "in kB" in line:
                     p = line.split()
@@ -52,8 +54,12 @@ def main():
     ap.add_argument("--dir", default="strains")
     ap.add_argument("--outdir", default="result")
     args = ap.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
 
     d = args.strain
+    if not math.isfinite(d) or d <= 0:
+        ap.error("--strain 必须为有限正数")
     log = []
 
     def emit(s=""):
@@ -127,17 +133,19 @@ def main():
     if C11 < 0 or C44 < 0:
         emit()
         emit("⚠️  C11 或 C44 为负（%.2f / %.2f GPa），弹性常数不可能为负。" % (C11, C44))
-        emit("    回查：① 两侧的应变是否真的反号（%s/ 与 %sm/ 的 POSCAR 比一比）；" % (PAIRS[0][0], PAIRS[0][0]))
+        emit("    回查：① 两侧的应变是否真的反号（%sp/ 与 %sm/ 的 POSCAR 比一比）；" % (PAIRS[0][0], PAIRS[0][0]))
         emit("    ② OUTCAR 的 'in kB' 是不是**最新一步**（脚本取最后一条）；")
         emit("    ③ 结构是否在弛豫后已经失稳（看弛豫是否正常收敛）。")
         emit("    在查清前不要把下面的模量与 Zener 因子拿去用。")
 
     B = (C11 + 2 * C12) / 3.0
     GV = (C11 - C12 + 3 * C44) / 5.0
-    GR = 5.0 * (C11 - C12) * C44 / (4.0 * C44 + 3.0 * (C11 - C12))
+    gr_denom = 4.0 * C44 + 3.0 * (C11 - C12)
+    GR = 5.0 * (C11 - C12) * C44 / gr_denom if abs(gr_denom) > 1e-12 else float("nan")
     GH = 0.5 * (GV + GR)
-    E = 9.0 * B * GH / (3.0 * B + GH)
-    nu = (3.0 * B - 2.0 * GH) / (2.0 * (3.0 * B + GH))
+    bh_denom = 3.0 * B + GH
+    E = 9.0 * B * GH / bh_denom if math.isfinite(GH) and abs(bh_denom) > 1e-12 else float("nan")
+    nu = (3.0 * B - 2.0 * GH) / (2.0 * bh_denom) if math.isfinite(GH) and abs(bh_denom) > 1e-12 else float("nan")
 
     emit()
     emit("=" * 52)
@@ -163,13 +171,13 @@ def main():
     emit(" 稳定性: " + ("通过" if ok else "不通过，结构可能失稳"))
 
     # 各向异性
-    if GH > 0:
+    if math.isfinite(GH) and GH > 0 and abs(C11 - C12) > 1e-12:
         A = 2 * C44 / (C11 - C12)
         emit("   Zener 各向异性因子 A = %.3f （1 为各向同性）" % A)
 
     os.makedirs(args.outdir, exist_ok=True)
     out = os.path.join(args.outdir, "elastic.txt")
-    with open(out, "w") as f:
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(log) + "\n")
     print("\n结果已存: " + out)
 
