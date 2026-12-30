@@ -16,6 +16,7 @@
 """
 import argparse
 import math
+import re
 import os
 import sys
 
@@ -26,20 +27,16 @@ def read_poscar(fn):
     with open(fn, encoding="utf-8-sig") as f:
         lines = [l.rstrip("\n") for l in f]
 
+    if len(lines) < 8 or len(lines[1].split()) != 1:
+        sys.exit("仅支持单一比例因子的 POSCAR")
     scale = float(lines[1].split()[0])
-    if not math.isfinite(scale) or scale == 0:
-        sys.exit("%s 的比例因子无效：%g" % (fn, scale))
+    if scale == 0 or not math.isfinite(scale):
+        sys.exit("比例因子必须非零且有限")
     lat = [[float(x) for x in lines[i].split()[:3]] for i in (2, 3, 4)]
 
     # ★ 负比例下的**坐标缩放系数**：见下面对 Cartesian
     #   坐标的说明。正比例时恒为 1（坐标只受第 2 行的 scale 影响）。
     coord_factor = 1.0
-
-    det = (lat[0][0] * (lat[1][1] * lat[2][2] - lat[1][2] * lat[2][1])
-           - lat[0][1] * (lat[1][0] * lat[2][2] - lat[1][2] * lat[2][0])
-           + lat[0][2] * (lat[1][0] * lat[2][1] - lat[1][1] * lat[2][0]))
-    if not math.isfinite(det) or abs(det) < 1e-12:
-        sys.exit("%s 的晶格矢量行列式为 0（晶胞退化），请核查原胞。" % fn)
 
     # ★ 负比例因子：按 VASP 的 POSCAR 规范，第 2 行给负数时
     #   它的**绝对值是目标体积（Å³）**，程序据此整体缩放晶格矢量，使 |det| 等于
@@ -48,6 +45,11 @@ def read_poscar(fn):
     #   与派生体积全错，而 CONTROL 本身照常生成、不报错。
     #   这里统一折算成**正数比例**：先按目标体积求出各向同性的缩放系数，再把
     #   scale 归一为 1.0（晶格已含绝对 Å）。这样后面所有 `v * scale` 都自动正确。
+    det = (lat[0][0] * (lat[1][1] * lat[2][2] - lat[1][2] * lat[2][1])
+               - lat[0][1] * (lat[1][0] * lat[2][2] - lat[1][2] * lat[2][0])
+               + lat[0][2] * (lat[1][0] * lat[2][1] - lat[1][1] * lat[2][0]))
+    if not math.isfinite(det) or abs(det) < 1e-12:
+        sys.exit("晶胞退化或非有限")
     if scale < 0:
         factor = (abs(scale) / abs(det)) ** (1.0 / 3.0)
         lat = [[v * factor for v in row] for row in lat]
@@ -73,18 +75,25 @@ def read_poscar(fn):
         mode = lines[7].strip()
         pos_start = 8
 
-    # VASP POSCAR/CONTCAR 在坐标模式前可能有可选的 Selective dynamics 行
-    if mode.lower().startswith("s"):
+    selective = mode.lower().startswith("s")
+    if selective:
         mode = lines[pos_start].strip()
         pos_start += 1
-    if not mode or mode[0].lower() not in ("d", "c", "k"):
-        sys.exit("%s 的坐标模式无效（需 Direct 或 Cartesian）：%r" % (fn, mode))
-
+    if not mode.lower().startswith(("d", "c", "k")):
+        sys.exit("无法识别 Direct 或 Cartesian 坐标")
+    if (not counts or min(counts) < 1 or len(counts) != len(elements)
+            or not all(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", e) for e in elements)):
+        sys.exit("物种与原子数不符")
     natoms = sum(counts)
     positions = []
     for i in range(natoms):
         p = lines[pos_start + i].split()
-        positions.append([float(x) for x in p[:3]])
+        if selective and [x.upper() for x in p[3:6]] != ["T", "T", "T"]:
+            sys.exit("含选择性约束或标志不全，不能默认为自由原胞")
+        row = [float(x) for x in p[:3]]
+        if len(row) != 3 or not all(map(math.isfinite, row)):
+            sys.exit("原子坐标须为三个有限数")
+        positions.append(row)
 
     if mode.lower().startswith("c") or mode.lower().startswith("k"):
         # ★ Cartesian → 分数坐标。CONTROL 的 positions 只接受
@@ -110,25 +119,16 @@ def read_poscar(fn):
 def read_born(fn, natoms):
     if not os.path.exists(fn):
         sys.exit("找不到 %s —— ShengBTE 需要介电张量和 Born 电荷" % fn)
-    vals = []
     with open(fn, encoding="utf-8-sig") as f:
-        lines = [l for l in f if l.strip() and not l.strip().startswith("#")]
-
-    # 第一行是因子（单个数字，如 14.399652）或关键字 "default"，要跳过
+        lines = [line.partition("#")[0].strip() for line in f]
+    lines = [line for line in lines if line]
     if lines and len(lines[0].split()) == 1:
-        lines = lines[1:]
-
-    for line in lines:
-        for x in line.split():
-            try:
-                vals.append(float(x))
-            except ValueError:
-                pass  # 跳过注释性文字
-
-    need = 9 + 9 * natoms
-    if len(vals) < need:
-        sys.exit("BORN 里的数不够：读到 %d 个，需要 %d 个（3x3 介电 + %d 个原子的 3x3）"
-                 % (len(vals), need, natoms))
+        factor = lines.pop(0)
+        if factor.lower() != "default" and not math.isfinite(float(factor)):
+            sys.exit("BORN 因子异常")
+    vals = [float(x.replace("d", "e").replace("D", "E")) for line in lines for x in line.split()]
+    if len(vals) != 9*(1+natoms) or not all(map(math.isfinite, vals)):
+        sys.exit("BORN 需要一个介电张量和全部原子的有效电荷张量，核对原子数、顺序和数值")
 
     eps = [vals[0:3], vals[3:6], vals[6:9]]
     z = []
@@ -153,25 +153,19 @@ def main():
                     metavar=("TMIN", "TMAX", "TSTEP"))
     ap.add_argument("--scalebroad", type=float, default=0.4)
     ap.add_argument("--norientations", type=int, default=0,
-                    help="体相填 0；要算纳米线方向填 3")
+                    help="体相填 0，方向数 1–3 依次取 x、y、z")
     ap.add_argument("--lfactor", type=float, default=0.10,
                     help="lattvec 用 Å 时填 0.1（Å→nm）")
     ap.add_argument("--no-iter", action="store_true",
                     help="纯 RTA（convergence=.FALSE.），默认是迭代解 BTE")
     args = ap.parse_args()
 
-    if any(n <= 0 for n in args.ngrid) or any(n <= 0 for n in args.scell):
-        ap.error("--ngrid 和 --scell 必须全为正整数")
-    if (not all(math.isfinite(t) for t in args.T)
-            or not (0 < args.T[0] <= args.T[1]) or args.T[2] <= 0):
-        ap.error("--T 须满足 0 < TMIN <= TMAX 且 TSTEP > 0")
-    if not math.isfinite(args.scalebroad) or args.scalebroad <= 0:
-        ap.error("--scalebroad 必须为有限正数")
-    if not math.isfinite(args.lfactor) or args.lfactor <= 0:
-        ap.error("--lfactor 必须为有限正数")
-    if args.norientations not in (0, 1, 2, 3):
-        ap.error("--norientations 仅支持 0、1、2 或 3")
-
+    if (min(args.ngrid + args.scell) < 1 or args.norientations not in (0, 1, 2, 3)
+            or not all(math.isfinite(x) and x > 0 for x in [*args.T, args.scalebroad, args.lfactor])
+            or args.T[0] > args.T[1]):
+        ap.error("核对正网格、超胞、温区、缩放和方向数（0 至 3）")
+    if args.lfactor != 0.1:
+        ap.error("此工具从 POSCAR 输出 Å，lfactor 必须为 0.1")
     scale, lat, elements, counts, positions, natoms = read_poscar(args.poscar)
     eps, z = read_born(args.born, natoms)
 
@@ -225,4 +219,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ValueError, IndexError, OSError) as exc:
+        sys.exit(f"生成 CONTROL 失败 · {exc}")

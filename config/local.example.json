@@ -1,0 +1,17 @@
+{
+  "scheduler": "local",
+  "run_root": "../runs",
+  "ranks": 1,
+  "threads": 1,
+  "launcher": [],
+  "executables": {
+    "pw.x": "pw.x",
+    "ph.x": "ph.x",
+    "epw.x": "epw.x",
+    "vasp_std": "vasp_std",
+    "ShengBTE": "ShengBTE"
+  },
+  "environment": {},
+  "refresh_seconds": 0,
+  "jobs": []
+}

@@ -202,10 +202,11 @@ def make_input(card, spec):
         if "t" in params:
             need(number(params["t"]) and params["t"] > 0, "指定正温度")
         else:
-            need({"t_min", "t_max", "t_step"} <= params.keys()
-                 and all(number(params[k]) for k in ("t_min", "t_max", "t_step"))
+            need(all(number(params.get(k)) for k in ("t_min", "t_max", "t_step"))
                  and 0 < params["t_min"] <= params["t_max"] and params["t_step"] > 0, "温区错误")
-        need(type(groups["flags"]["nonanalytic"]) is bool, "显式指定非解析修正")
+        need(all(type(groups["flags"][key]) is bool for key in ("nonanalytic", "convergence")),
+             "nonanalytic 和 convergence 必须为布尔值")
+        need("maxiter" not in params or positive(params["maxiter"]), "maxiter 必须为正整数")
         if groups["flags"]["nonanalytic"]:
             for i in range(1, 4):
                 for tag in [f"epsilon(:,{i})"] + [f"born(:,{i},{n+1})" for n in range(a["natoms"])]:
@@ -239,7 +240,8 @@ def make_input(card, spec):
         tail = "\n" + path_points(card["path"])
         need(groups["input"]["flfrc"] in assets, "缺少力常数")
     if stage == "q2r":
-        need(any(k.startswith(groups["input"]["fildyn"]) for k in assets), "缺少动力学矩阵")
+        runpy.run_path(str(ROOT / ".dsh/skills/qe/scripts/qe_common.py"))["q2r_files"](
+            groups["input"]["fildyn"], assets)
     if exe == "epw.x":
         title = "EPW " + stage + "\n"
         g = groups["inputepw"]
@@ -305,6 +307,9 @@ def verify(folder, files, card, assets=None):
             p = assets / name
             need(p.resolve() == assets.resolve() / name and p.is_file() and p.stat().st_size > 0
                  and file_hash(p) == digest, f"缺失、链接或摘要不符 {name}")
+        if card["stage"] == "q2r":
+            runpy.run_path(str(ROOT / ".dsh/skills/qe/scripts/qe_common.py"))["q2r_files"](
+                card["groups"]["input"]["fildyn"], card["assets"], assets)
     spec = STAGES[card["stage"]]
     warnings = []
     if spec["exe"] == "pw.x":

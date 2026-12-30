@@ -251,6 +251,8 @@ def epw_values(text):
         right = "hole" if mobility_kind.lower() == "hole" else "electron"
         if left == right:
             carriers.append(left)
+        else:
+            result["mobility_header_conflict"] = True
     if carriers:
         result["mobility_headers"] = sorted(set(carriers))
     return result

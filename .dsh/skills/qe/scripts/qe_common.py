@@ -11,6 +11,63 @@ TRUE = {".true.", ".t.", "t"}
 FALSE = {".false.", ".f.", "f"}
 
 
+def check_dos_header(header, *, legacy_spin=False):
+    """Check each column declaration independently. Comments cannot override an axis."""
+    if not header.strip():
+        return  # Historical numeric-only tables require a separately verified eV convention.
+    plain = header.lower()
+    if re.search(r"\bik\b|\bhartree\b|\b(?:ry(?:dberg)?|ha|[fpnuµμmkgt]ev)\b", plain.replace("_", " ")):
+        raise ValueError("DOS 需要非 k 分辨的 eV 能量轴")
+    axis = r"(?:e\s*[-−]\s*e_?f|energy|e)(?![a-z0-9])"
+    unit = r"(?:\(\s*ev\s*\)|\[\s*ev\s*\]|ev)(?=\s|$)"
+    found = False
+    for raw in plain.splitlines():
+        line = raw.lstrip("# \t")
+        if re.search(r"\bstates?\s*/\s*(?!\s*ev\b)", line):
+            raise ValueError("DOS 态密度列要求 states/eV")
+        match = re.match(axis, line)
+        if match:
+            tail = line[match.end():].lstrip(" \t_:/")
+            if legacy_spin and re.match(r"[lp]?dos[\s_-]*(?:up|down|dw)\b", tail):
+                found = True
+                continue
+            if not re.match(unit, tail):
+                raise ValueError("DOS 首列能量必须是 eV")
+            found = True
+        elif re.match(unit + r"(?:\s+[lp]?dos(?:\b|up|dw|down)|\s*$)", line):
+            found = True
+        elif re.search(r"(?:^|\s)[lp]?dos(?:\b|up|down|dw)", line):
+            raise ValueError("DOS 首列需要明确 eV 单位")
+    if not found:
+        raise ValueError("DOS 首列能量必须是 eV")
+
+
+def q2r_files(fildyn, assets, folder=None):
+    """QE writes stem0 plus stem1.xml ... stemN.xml for fildyn='stem.xml'."""
+    if not isinstance(fildyn, str) or not fildyn.strip():
+        raise ValueError("q2r 需要 fildyn 文件前缀")
+    xml = fildyn.endswith(".xml")
+    stem, suffix = (fildyn[:-4], ".xml") if xml else (fildyn, "")
+    base = stem + "0"
+    if not stem or base not in assets:
+        raise ValueError("q2r 缺少网格索引 " + base)
+    if folder is None:
+        return
+    with (folder / base).open(encoding="utf-8-sig") as stream:
+        grid, count = stream.readline().split(), stream.readline().split()
+    if (len(grid) != 3 or not all(v.isdigit() and int(v) > 0 for v in grid)
+            or len(count) != 1 or not count[0].isdigit()
+            or not 0 < int(count[0]) <= math.prod(map(int, grid))):
+        raise ValueError("q2r 动力学矩阵索引头无效")
+    total = int(count[0])
+    if total > len(assets) - 1:
+        raise ValueError("q2r 缺少动力学矩阵文件，请核对不可约 q 点数")
+    for i in range(1, total + 1):
+        required = f"{stem}{i}{suffix}"
+        if required not in assets:
+            raise ValueError("q2r 缺少动力学矩阵 " + required)
+
+
 def read(path, *, qe_md5=False):
     """对同一份字节计算摘要和解码，读时变化则拒绝。"""
     path = Path(path)

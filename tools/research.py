@@ -22,6 +22,7 @@ def main(argv=None):
     p.add_argument("--standalone", action="store_true", help="只使用 --data 的文件，或打开空白工作台")
     p.add_argument("--out", type=Path, help="新建 .html 文件，默认写入独立临时目录")
     p.add_argument("--open", action="store_true", help="完成后在本机浏览器打开")
+    p.add_argument("--jobs", type=Path, help="附加 flow.py snapshot 生成的只读 JSON 作业快照")
     args = p.parse_args(argv)
     if args.root and args.standalone:
         p.error("--root 与 --standalone 不能同时使用")
@@ -37,6 +38,14 @@ def main(argv=None):
             if base and dest.is_relative_to(base.resolve()):
                 raise ValueError("请将离线快照存到科研数据、导入目录和插件以外")
         data = build(root, args.data)
+        if args.jobs:
+            from tools.teflow.config import read_json
+            if args.jobs.stat().st_size > 16 * 1024 * 1024:
+                raise ValueError("作业快照超过 16 MiB")
+            snapshot = read_json(args.jobs)
+            if not isinstance(snapshot, dict) or snapshot.get("format") != "teflow/jobs-1":
+                raise ValueError("需要 teflow/jobs-1 快照")
+            data["jobSnapshot"] = snapshot
         write_html(dest, data)
         n = sum(len(t["runs"]) for t in data["tasks"])
         print(

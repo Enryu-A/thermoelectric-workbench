@@ -47,7 +47,7 @@ views.home=()=>{
     tag(nameOf(g.task))):panel('本地分析',flow(btn('科研图谱','go','charts','','chart'),btn('声子振动','go','modes','','atom'),btn('输运分析','go','transport','','stack')))
   const recent=panel('最近更新',table(['计算记录','分类状态','修改时间'],newest(runs).slice(0,6).map(r=>[
     runBtn(r,short(labelRun(r),46)),stateTag(r.state),esc(time(r.updated))])),btn('全部记录','go','runs','link','arrow'))
-  const tasksHTML='<div class="panel projects"><div class="panel-title"><h3>计算任务</h3>'+btn('作业监控','go','monitor','link','monitor')+'</div>'+items.map(projectCard).join('')+'</div>'
+  const tasksHTML='<div class="panel projects"><div class="panel-title"><h3>计算任务</h3>'+btn('历史作业','go','monitor','link','monitor')+'</div>'+items.map(projectCard).join('')+'</div>'
   const alertHTML=panel('需要核对',shortAlerts(alerts.slice(0,3)),btn('全部 '+alerts.length,'alerts','','link','arrow'))
   $('#content').innerHTML=heading+(DB.tasks.length?stats+'<div class="overview"><div class="stack">'+tasksHTML+recent+'</div><div class="stack">'+figure+alertHTML+
     panel('记录时间','<div class="spread">总览生成'+muted(dateText(DB.snapshot))+'</div>'+items.map(t=>'<div class="spread">'+esc(t.name)+' 分类页'+muted(t.snapshot.map(dateText).join(' / ')||'未知')+'</div>').join('')+
@@ -222,7 +222,7 @@ views.monitor=()=>{
   const loaded=state.logs.length?panel('监控插件 · 已导入日志',table(['程序','读取时间','检查','进度与异常','来源'],state.logs.map((l,i)=>[
     esc(l.stage),stampValue(l.checked),tag(l.action,l.action==='failed'?'bad':'warn'),esc(l.message)+(l.tail?tag('末段'):'')+
       (l.errors?.length?'<br>误差 '+l.errors.map(v=>fmt(v)).join(' → '):'')+(l.kappa?.length?'<br>κ '+l.kappa.map(v=>fmt(v)).join(' → '):''),source(l.refs[0])]))):''
-  $('#content').innerHTML=header('作业监控','本地分类快照与已转存的程序日志。服务器实时状态需由获准的只读监控插件提供。',btn('导入日志 JSON','choose','','primary','upload'))+
+  $('#content').innerHTML=header('历史作业','本地分类快照与已转存的程序日志。要查看当前队列，请打开作业查询。',flow(btn('作业查询','go','jobs','','monitor'),btn('导入日志 JSON','choose','','primary','upload')))+
     metrics(metric('快照排队',jobs.filter(r=>r.state==='queued').length,'按原始分类','clock'),metric('快照运行',jobs.filter(r=>r.state==='running').length,'未在线核实','monitor'),
       metric('待核阶段',active.length,'包括回执不明','alert'),metric('本地日志',state.logs.length,'inspect.js 输出','folder'))+loaded+
     tip('分类和终态可能不一致。核对实际回执前不据此重投。只有同一作业同一阶段的多次进度观测才可估算阶段剩余时间。',true)+

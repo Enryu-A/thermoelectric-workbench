@@ -2,6 +2,8 @@
 
 [English](guide.md) · [返回首页](../README.zh-CN.md) · [打开演示](https://dkren821.github.io/thermoelectric-workbench/)
 
+本地版的「计算流程」可下载阶段卡片，详见[计算教程](workflow.zh-CN.md)。独立的「作业查询」可读快照或通过[本机服务](monitor.zh-CN.md)只读刷新队列。
+
 先在网页验证一个读数，再用本地 CSV 复现。演示材料、频率和参数均为虚构，不能用作科研数据。
 
 ## 1. 手算一个 ZT 点
@@ -40,7 +42,7 @@ python -B -X utf8 tools/research.py --standalone --open
 ```
 
 - 用自己的表时，复制[示例 CSV](../examples/README.md)到单独的本地目录，替换全部示例行。自动读取依赖约定文件名和表头。其他文件名可在“导入数据”中选择。导入后先核对来源、单位和未纳入分析的行。
-- 需要项目历史时，按[记录目录](records.md)组织已有文件，用 `--root` 读取。工作台会对照参数卡、实际输入和解析回显。作业监控展示已有记录，重新生成页面才能看到后续变化。
+- 需要项目历史时，按[记录目录](records.md)组织已有文件，用 `--root` 读取。工作台会对照参数卡、实际输入和解析回显。「历史作业」展示已有记录，重新生成页面才能看到后续变化。
 - 指定 `--out` 时，选项目和数据目录外尚不存在的 HTML 路径。快照和图表可能含文件路径、参数、笔记及作业号。请保存在授权的本机目录。
 
 [字段和单位](../tools/research_lab/README.md) · [分析工具](analysis.md) · [科学适用范围](methods.md) · [工作流入口](skills.md)

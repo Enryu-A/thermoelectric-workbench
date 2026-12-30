@@ -13,3 +13,5 @@ description: 在生成电子结构或声子输入前核实化学式、晶胞、�
 [应变工具](../../../docs/analysis.md)只接受有限的 Direct 格式子集，输出变形矩阵和候选 POSCAR。先检查变形方向与保留的对称性。需要弛豫时明确固定哪些晶胞自由度。
 
 [热电总流程](../thermoelectric/SKILL.md) · [跨引擎核对](../qe/references/cross-engine.md)
+
+关于结构导入和输入核对，参见[计算教程](../../../docs/workflow.zh-CN.md)和[阶段参数、产物及检查](../../../docs/stages.zh-CN.md)。

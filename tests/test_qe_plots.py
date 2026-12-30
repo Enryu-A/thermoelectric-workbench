@@ -51,10 +51,13 @@ class Figures(Sandbox):
     def test_dos_rejects_non_ev_units_before_plotting(self):
         rows = "0 1 0\n1000 2 2\n"
         total = self.put("total", "# E (eV) dos(E) Int dos(E)\n" + rows)
-        for label in ("E (meV)", "E_keV", "Energy [Ha]"):
+        for label in ("E (meV)", "E_keV", "Energy [Ha]", "E (Rydberg)", "E (J)",
+                      "E (cm-1)", "Energy (THz)", "E (eV/atom)", "E (eV) DOS (states/J)"):
             with self.subTest(label=label):
                 dos = self.put("dos", f"# {label} DOS (states/eV) Int\n" + rows)
                 self.cli("plot_qe_dos", dos, *self.opts, code=2)
+        part = self.put("p", "# E (J) ldos(E) pdos(E)\n# eV calibration\n" + rows)
+        self.cli("plot_qe_dos", total, *self.opts, "--pdos", "s", part, code=2)
         part = self.put("p", "# E (meV) ldos(E) pdos(E)\n" + rows)
         self.cli("plot_qe_dos", total, *self.opts, "--pdos", "s", part, code=2)
         self.assertFalse((self.work / "a.svg").exists())

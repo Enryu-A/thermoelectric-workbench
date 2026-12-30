@@ -1,0 +1,399 @@
+{
+  "relax": {
+    "needs": [],
+    "zh": "固定晶胞优化",
+    "en": "Relax internal coordinates",
+    "output": "final positions, forces",
+    "check_zh": "检查残余力与约束，固定晶格不消除应力",
+    "check_en": "Check residual forces and constraints at fixed cell",
+    "requirements": "POSCAR / cell + UPF, mesh",
+    "input_zh": "晶胞、赝势、离子算法和力阈值",
+    "output_zh": "最终分数坐标、各原子力",
+    "note_zh": "forc_conv_thr 单位为 Ry/Bohr。达到 nstep 上限不代表收敛。",
+    "note_en": "forc_conv_thr is in Ry/Bohr. Hitting nstep does not establish convergence."
+  },
+  "vc-relax": {
+    "needs": [],
+    "zh": "变胞优化",
+    "en": "Relax the cell",
+    "output": "final cell, positions, stress",
+    "check_zh": "核对应力、晶胞自由度与最终静态能",
+    "check_en": "Check stress, cell degrees of freedom and a final static calculation",
+    "requirements": "cell + UPF, mesh",
+    "input_zh": "额外指定晶胞动力学与自由度",
+    "output_zh": "最终晶格、坐标及应力",
+    "note_zh": "press 用 kbar。按应力重新测试更高截断，检查晶胞方向。",
+    "note_en": "press uses kbar. Check stress at a higher cutoff and verify the cell orientation."
+  },
+  "scf": {
+    "needs": [],
+    "zh": "自洽场",
+    "en": "Self-consistency",
+    "output": "out/PREFIX.save, energy (Ry)",
+    "check_zh": "先做截断与 k 网格收敛，确认占据和自旋",
+    "check_en": "Converge cutoffs and k mesh, verify occupations and spin",
+    "requirements": "approved cell + UPF, mesh",
+    "input_zh": "核实后的结构、UPF 与 k 网格",
+    "output_zh": "out/PREFIX.save 及总能量 Ry",
+    "note_zh": "ecutwfc 和 ecutrho 用 Ry，conv_thr 为全体系阈值。遇到振荡先核查占据、磁态和混合。",
+    "note_en": "ecutwfc and ecutrho use Ry. conv_thr is extensive. For oscillation review occupations, magnetism and mixing."
+  },
+  "bands": {
+    "needs": [
+      "scf"
+    ],
+    "zh": "高对称路径",
+    "en": "Band path",
+    "output": "band eigenvalues in .save",
+    "check_zh": "按实际原胞定义路径，核对带数与能量零点",
+    "check_en": "Use the actual primitive basis and check band count and energy reference",
+    "requirements": "SCF charge + schema, path, nbnd",
+    "input_zh": "SCF 密度、结构和路径",
+    "output_zh": ".save 中的本征值",
+    "note_zh": "path 每行含三个倒格分数坐标和分段点数。路径带隙只代表已采样的点。",
+    "note_en": "Each path row gives three fractional reciprocal coordinates and a segment count. A path gap covers only sampled points."
+  },
+  "nscf": {
+    "needs": [
+      "scf"
+    ],
+    "zh": "均匀非自洽网格",
+    "en": "Uniform NSCF",
+    "output": "eigenvalues, wavefunctions",
+    "check_zh": "核对能窗、空带和积分网格，不使用线模式",
+    "check_en": "Check the window, empty bands and integration mesh",
+    "requirements": "SCF charge + schema, mesh, nbnd",
+    "input_zh": "SCF 电荷、均匀网格与带数",
+    "output_zh": "均匀网格本征值和波函数",
+    "note_zh": "nbnd 应覆盖所需能量窗。更换结构或赝势须回到 SCF。",
+    "note_en": "Choose nbnd for the target window. Rebuild SCF when the cell or potentials change."
+  },
+  "epw-nscf": {
+    "needs": [
+      "scf"
+    ],
+    "zh": "EPW 粗 k 网格",
+    "en": "Explicit EPW mesh",
+    "output": "ordered k points, wavefunctions",
+    "check_zh": "核对粗网格顺序、对称性关闭及 k/q 相容性",
+    "check_en": "Inspect full k order, disabled symmetry and k/q compatibility",
+    "requirements": "SCF charge + schema, full mesh",
+    "input_zh": "SCF 电荷、显式粗网格和足够空带",
+    "output_zh": "按网格顺序排列的波函数",
+    "note_zh": "本模板用 [0,1) 坐标与等权重。比较实际输出点数和顺序，避免旧对称性约简。",
+    "note_en": "The template uses [0,1) and equal weights. Compare actual count and order, including any symmetry reduction."
+  },
+  "ph": {
+    "needs": [
+      "scf"
+    ],
+    "zh": "密度泛函微扰",
+    "en": "DFPT phonons",
+    "output": "dyn*, dvscf, phsave",
+    "check_zh": "逐 q 和不可约表示核查，金属勿套绝缘体介电设置",
+    "check_en": "Check every q and irrep, choose dielectric treatment for the material",
+    "requirements": "SCF save + wavefunctions, nq1–3",
+    "input_zh": "SCF 的密度、波函数和 q 网格",
+    "output_zh": "动力学矩阵、势微扰与 phsave",
+    "note_zh": "tr2_ph 为微扰阈值。索引缺失时核查分批 q 合并和前缀。",
+    "note_en": "tr2_ph sets the perturbation threshold. For missing indices inspect q batches and prefixes."
+  },
+  "bands-pp": {
+    "needs": [
+      "bands"
+    ],
+    "zh": "能带整理",
+    "en": "Band post-processing",
+    "output": "filband.gnu",
+    "check_zh": "检查带序与简并，另给经核实的零点",
+    "check_en": "Check order at crossings, supply a verified energy zero",
+    "requirements": "bands .save, filband",
+    "input_zh": "路径计算的 .save 及 filband",
+    "output_zh": "带能量与 GNU 绘图表",
+    "note_zh": "保留原始路径顺序。跨不连续路径分段，别用错误连接判断带交叉。",
+    "note_en": "Preserve k order. Insert breaks between disconnected segments before interpreting crossings."
+  },
+  "dos": {
+    "needs": [
+      "nscf"
+    ],
+    "zh": "总态密度",
+    "en": "Total DOS",
+    "output": "DOS vs eV",
+    "check_zh": "核对积分、展宽、费米能与自旋列",
+    "check_en": "Check integration, broadening, Fermi level and spin columns",
+    "requirements": "NSCF .save, fildos, deltae",
+    "input_zh": "均匀 NSCF 结果和积分设置",
+    "output_zh": "总 DOS 与积分 DOS",
+    "note_zh": "deltae 单位 eV。明确能量零点，带单位表头需在首列声明 eV。",
+    "note_en": "deltae uses eV. Specify the energy origin and label the first header column in eV."
+  },
+  "projwfc": {
+    "needs": [
+      "nscf"
+    ],
+    "zh": "分波态密度",
+    "en": "Projected DOS",
+    "output": "pdos_tot, pdos_atm*",
+    "check_zh": "核对投影完整性与能量网格，避免重复累加",
+    "check_en": "Check projection completeness and grids, avoid double counting",
+    "requirements": "NSCF .save + wavefunctions",
+    "input_zh": "含波函数的 NSCF 存档",
+    "output_zh": "轨道投影与分波 DOS",
+    "note_zh": "deltae 用 eV。逐项检查自旋、原子与轨道索引，勿同时累加 LDOS 与其分量。",
+    "note_en": "deltae uses eV. Check spin, atom and orbital indices. Avoid summing LDOS and its components together."
+  },
+  "q2r": {
+    "needs": [
+      "ph"
+    ],
+    "zh": "实空间力常数",
+    "en": "Real-space IFCs",
+    "output": "flfrc",
+    "check_zh": "保持同一 q 网格与电荷和规则",
+    "check_en": "Keep a consistent q mesh and charge sum rule",
+    "requirements": "complete dyn set + index",
+    "input_zh": "完整 dyn 文件组及索引",
+    "output_zh": "实空间力常数 flfrc",
+    "note_zh": "fildyn 必须与 ph 一致。若缺对称等价点，复查原始 q 网格与版本。",
+    "note_en": "Match fildyn to ph. For missing equivalents check the original q grid and version."
+  },
+  "matdyn": {
+    "needs": [
+      "q2r"
+    ],
+    "zh": "声子色散与振型",
+    "en": "Dispersion and modes",
+    "output": "flfrq, flvec",
+    "check_zh": "检查虚频、声学和规则和极性极限，核对振型归一化",
+    "check_en": "Inspect imaginary modes, acoustic sum rule, polar limit and mode normalization",
+    "requirements": "flfrc, q path, optional flvec",
+    "input_zh": "力常数和分段 q 路径",
+    "output_zh": "频率表及可选位移矢量",
+    "note_zh": "flvec 和 fleig 归一化不同。声子路径导入前核实坐标与频率单位。",
+    "note_en": "flvec and fleig use different normalization. Check coordinate and frequency units before importing."
+  },
+  "epw-coarse": {
+    "needs": [
+      "epw-nscf",
+      "ph"
+    ],
+    "zh": "电声粗网格",
+    "en": "Coarse electron–phonon coupling",
+    "output": "epmatwp1, ukk, interpolation data",
+    "check_zh": "按安装版本整理微扰，验证 Wannier 能带和声子插值",
+    "check_en": "Stage perturbations for this release and compare Wannier bands and phonons",
+    "requirements": "NSCF .save, assembled dvscf/dyn + phsave",
+    "input_zh": "显式 NSCF、整理后的势微扰、投影和能窗",
+    "output_zh": "粗网格矩阵与 Wannier 文件",
+    "note_zh": "窗口以 eV 给出。若插值偏离 DFT，先复核投影、跳带、冻结窗和能量基准。",
+    "note_en": "Windows use eV. For poor interpolation revisit projections, skipped bands, frozen window and reference."
+  },
+  "epw-serta": {
+    "needs": [
+      "epw-coarse"
+    ],
+    "zh": "自能弛豫时间近似",
+    "en": "SERTA transport",
+    "output": "mobility tensor by T",
+    "check_zh": "核对载流子符号、浓度、展宽及细网格",
+    "check_en": "Check carrier sign, density, broadening and fine meshes",
+    "requirements": "coarse archive, fine grids, carrier, temps",
+    "input_zh": "完整粗网格存档、浓度、温度和细网格",
+    "output_zh": "分温度的 SERTA 迁移率",
+    "note_zh": "ncarrier 按所用 EPW 版本核对正负号和 cm⁻³。比较 fsthick、degaussw 和积分网格。",
+    "note_en": "Check the installed release’s signed ncarrier convention in cm⁻³. Vary fsthick, degaussw and fine meshes."
+  },
+  "epw-ibte": {
+    "needs": [
+      "epw-coarse"
+    ],
+    "zh": "迭代输运",
+    "en": "Iterative BTE",
+    "output": "IBTE tensor, convergence messages",
+    "check_zh": "逐温度和通道检查末轮声明，达到步数上限需复查",
+    "check_en": "Check last iteration for each temperature and channel, review iteration caps",
+    "requirements": "coarse archive, fine grids, mob_maxiter",
+    "input_zh": "粗网格存档、细网格和迭代上限",
+    "output_zh": "迭代迁移率、收敛声明和误差",
+    "note_zh": "核对 temps 与 nstemp。只接受本轮相同通道的最终块，不能挪用旧迭代的声明。",
+    "note_en": "Match temps to nstemp. Use the final block of this run and carrier only. Ignore stale declarations."
+  },
+  "vasp-relax": {
+    "needs": [],
+    "zh": "VASP 结构优化",
+    "en": "VASP relaxation",
+    "output": "CONTCAR, OUTCAR",
+    "check_zh": "确认离子和电子收敛，核对晶格约束",
+    "check_en": "Check ionic and electronic convergence and cell constraints",
+    "requirements": "POSCAR, KPOINTS, POTCAR, INCAR",
+    "input_zh": "POSCAR、KPOINTS、POTCAR 与 INCAR",
+    "output_zh": "CONTCAR、力和应力",
+    "note_zh": "ENCUT、EDIFF 用 eV。负 EDIFFG 表示力阈值 eV/Å，正值使用能量条件。",
+    "note_en": "ENCUT and EDIFF use eV. Negative EDIFFG sets a force tolerance in eV/Å. Positive uses energy."
+  },
+  "vasp-scf": {
+    "needs": [],
+    "zh": "VASP 静态自洽",
+    "en": "VASP static SCF",
+    "output": "CHGCAR, OUTCAR",
+    "check_zh": "验证 ENCUT、k 网格、熵项与磁态",
+    "check_en": "Converge ENCUT and k mesh, inspect entropy and magnetism",
+    "requirements": "approved POSCAR, potentials, mesh",
+    "input_zh": "审核过的 POSCAR、势和网格",
+    "output_zh": "CHGCAR、OUTCAR",
+    "note_zh": "静态 NSW=0。对照 OUTCAR 的 ENCUT、磁矩与 TOTEN 类型，不能混比自由能和外推能。",
+    "note_en": "Static NSW=0. Verify ENCUT and magnetic moments. Compare like energies, keeping TOTEN distinct from extrapolated energy."
+  },
+  "vasp-bands": {
+    "needs": [
+      "vasp-scf"
+    ],
+    "zh": "VASP 能带",
+    "en": "VASP bands",
+    "output": "EIGENVAL, PROCAR if enabled",
+    "check_zh": "核对路径和原胞，从一致的 SCF 取零点",
+    "check_en": "Verify path and primitive basis, use the matching SCF reference",
+    "requirements": "same structure + CHGCAR, line KPOINTS",
+    "input_zh": "同结构的 CHGCAR 与路径 KPOINTS",
+    "output_zh": "EIGENVAL、可选 PROCAR",
+    "note_zh": "固定电荷 ICHARG=11。若 SCF 使用局域轨道修正，复核 LMAXMIX 等重启条件。",
+    "note_en": "ICHARG=11 fixes charge. For localized-orbital corrections inspect LMAXMIX and restart consistency."
+  },
+  "vasp-dos": {
+    "needs": [
+      "vasp-scf"
+    ],
+    "zh": "VASP 态密度",
+    "en": "VASP DOS",
+    "output": "DOSCAR",
+    "check_zh": "检查能窗、投影和自旋通道",
+    "check_en": "Check energy range, projections and spin channels",
+    "requirements": "CHGCAR, dense mesh, LORBIT, NEDOS",
+    "input_zh": "CHGCAR、密网格、投影与能量分辨率",
+    "output_zh": "DOSCAR",
+    "note_zh": "NEDOS 是能量格点数。仅用静态输出，区分每晶胞和单位体积态密度。",
+    "note_en": "NEDOS counts grid points. Use static output and distinguish per-cell from volume-normalized DOS."
+  },
+  "vasp-boltztrap": {
+    "needs": [
+      "vasp-scf"
+    ],
+    "zh": "输运能带采样",
+    "en": "BoltzTraP sampling",
+    "output": "EIGENVAL → external BoltzTraP .trace",
+    "check_zh": "检查转换器、能量单位、体积、载流子符号和 τ 口径",
+    "check_en": "Check converter, units, volume, carrier convention and relaxation time",
+    "requirements": "CHGCAR, dense uniform k mesh",
+    "input_zh": "CHGCAR、致密均匀 k 网格",
+    "output_zh": "本征值，经外部转换得到 .trace",
+    "note_zh": "检查导带覆盖。此阶段只执行 VASP，须另外运行与你的接口兼容的 BoltzTraP。",
+    "note_en": "Check conduction-band coverage. This stage runs VASP only. Use a compatible external BoltzTraP conversion."
+  },
+  "vasp-mass": {
+    "needs": [
+      "vasp-scf"
+    ],
+    "zh": "带边曲率",
+    "en": "Band curvature",
+    "output": "EIGENVAL / PROCAR",
+    "check_zh": "显式选择谷、带、方向与拟合窗口",
+    "check_en": "Choose valley, band, direction and fitting window explicitly",
+    "requirements": "CHGCAR, local k path, LORBIT",
+    "input_zh": "CHGCAR、带边两侧局部直线路径",
+    "output_zh": "EIGENVAL 及轨道投影",
+    "note_zh": "确保极值在窗口内，至少五点且含中心。检查换带、简并和 2π。",
+    "note_en": "Include the center and both sides with at least five samples. Check band switches, degeneracy and 2π."
+  },
+  "vasp-strain": {
+    "needs": [
+      "vasp-scf"
+    ],
+    "zh": "形变势",
+    "en": "Deformation potential",
+    "output": "strain, aligned edge energies",
+    "check_zh": "追踪同一带边并对齐势能参考，记录应变定义",
+    "check_en": "Track the same valley, align potentials and specify strain convention",
+    "requirements": "paired strained cells, identical settings",
+    "input_zh": "成对正负应变晶胞及零应变对照",
+    "output_zh": "应力、能量和对齐后的带边",
+    "note_zh": "应变用无量纲小数。统一内部弛豫和势能参考，勿混用不同能谷。",
+    "note_en": "Strain is a fraction. Use consistent internal relaxation and potential alignment for the same valley."
+  },
+  "vasp-elastic": {
+    "needs": [
+      "vasp-scf"
+    ],
+    "zh": "弹性张量",
+    "en": "Elastic tensor",
+    "output": "OUTCAR elastic moduli",
+    "check_zh": "区分离子弛豫与固定离子张量，核对应力单位",
+    "check_en": "Separate relaxed and clamped tensors, check stress units",
+    "requirements": "relaxed cell, ISIF, NFREE",
+    "input_zh": "平衡结构、差分阶数和应变设置",
+    "output_zh": "弹性张量",
+    "note_zh": "核实 OUTCAR 的 kbar 至 GPa 除以 10，按目标 Voigt 约定同时重排行列。",
+    "note_en": "Divide kbar by 10 for GPa. Reorder both axes for the target Voigt convention."
+  },
+  "vasp-born": {
+    "needs": [
+      "vasp-scf"
+    ],
+    "zh": "Born 电荷",
+    "en": "Born charges",
+    "output": "dielectric tensor, Born charges",
+    "check_zh": "核对绝缘性、原子顺序和张量方向",
+    "check_en": "Check insulating state, atom order and tensor orientation",
+    "requirements": "insulating cell, response settings",
+    "input_zh": "绝缘原胞和线性响应参数",
+    "output_zh": "介电张量和 Born 有效电荷",
+    "note_zh": "对照接收程序的张量约定，先核电荷和规则。金属需另选适用方法。",
+    "note_en": "Verify tensor layout and the charge sum rule. Choose an appropriate treatment for metals."
+  },
+  "vasp-ifc2": {
+    "needs": [
+      "vasp-scf"
+    ],
+    "zh": "二阶力常数",
+    "en": "Harmonic forces",
+    "output": "forces → FORCE_CONSTANTS_2ND",
+    "check_zh": "每个位移独立运行，检查残余力、超胞与声子稳定性",
+    "check_en": "One run per displacement. Inspect residual forces, cell size and stability",
+    "requirements": "Phonopy displacements, supercell mesh",
+    "input_zh": "Phonopy 生成的每个超胞位移",
+    "output_zh": "力，经外部处理得到二阶力常数",
+    "note_zh": "禁止弛豫位移。确认位移顺序、力单位和超胞映射，保留每个输出。",
+    "note_en": "Do not relax displacements. Check order, force units and supercell mapping. Keep each output."
+  },
+  "vasp-ifc3": {
+    "needs": [
+      "vasp-scf"
+    ],
+    "zh": "三阶力常数",
+    "en": "Anharmonic forces",
+    "output": "forces → FORCE_CONSTANTS_3RD",
+    "check_zh": "与二阶计算设置对齐，核对截断和构型顺序",
+    "check_en": "Match harmonic settings and verify cutoff and displacement order",
+    "requirements": "thirdorder displacements, cutoff",
+    "input_zh": "thirdorder 位移、相互作用截断",
+    "output_zh": "力，经外部处理得到三阶力常数",
+    "note_zh": "缺任一构型先补核。三阶文件首行是块数，不能用它推断超胞。",
+    "note_en": "Reconcile every displacement. The third-order header is a block count, not a supercell size."
+  },
+  "shengbte": {
+    "needs": [
+      "vasp-ifc2",
+      "vasp-ifc3"
+    ],
+    "zh": "晶格热导率",
+    "en": "Lattice thermal conductivity",
+    "output": "BTE.KappaTensorVsT_CONV",
+    "check_zh": "核对 lfactor、scell、温度、步数、截断、展宽与网格",
+    "check_en": "Verify length scale, supercell, T, iterations, cutoff, broadening and grid",
+    "requirements": "both IFCs, CONTROL, optional Born tensors",
+    "input_zh": "二、三阶力常数、CONTROL、可选极性张量",
+    "output_zh": "BTE.KappaTensorVsT_CONV",
+    "note_zh": "晶格以 Å 写入时 lfactor=0.1。达到 maxiter 的行暂停使用，sg 单位含额外长度因子。",
+    "note_en": "Use lfactor=0.1 for lattice vectors in Å. Hold rows reaching maxiter. sg carries an additional inverse length unit."
+  }
+}

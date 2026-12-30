@@ -64,6 +64,16 @@ class ChartTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             charts.matdyn_frequencies(sample, "eV")
 
+    def test_matdyn_qe75_fourth_column_is_not_a_coordinate(self):
+        data = "&plot nbnd=3, nks=2 /\n0 0 0 7.0\n-1 0 3\n0 .3 .4 9.0\n4 5 6\n"
+        chart = charts.matdyn_frequencies(data, "THz")
+        self.assertEqual(chart["coords"], [[0, 0, 0], [0, .3, .4]])
+        self.assertEqual(chart["x"], [0, .5])
+        self.assertEqual(chart["series"][0]["y"], [-1, 4])
+        for value in ("", "NaN", "1 2"):
+            with self.assertRaises(ValueError):
+                charts.matdyn_frequencies(data.replace("9.0", value), "THz")
+
     def test_blocks_labels_and_order(self):
         c = charts.bands_gnu(BANDS, 0, breaks=[2])
         self.assertEqual(c["series"][1]["y"], [2, 1.3, 1.2, 1.8])
@@ -122,11 +132,15 @@ class ChartTests(unittest.TestCase):
                 chart = charts.dos(f"# {label} dos(E) Int dos(E)\n" + rows)
                 self.assertEqual(chart["x"], [0, 1000])
         self.assertEqual(charts.dos(rows)["x"], [0, 1000])
-        for label in ("E (meV)", "E_keV", "Energy [Ha]", "E", "E (meV)\n# eV calibration"):
+        for label in ("E (meV)", "E_keV", "Energy [Ha]", "E", "E (meV)\n# eV calibration",
+                      "E (J) DOS (states/eV)\n# eV calibration", "E (Rydberg)", "E (eV/atom)",
+                      "E (THz)\n# E (eV)", "E (eV) DOS (states/J)"):
             with self.subTest(label=label), self.assertRaisesRegex(ValueError, "eV"):
                 charts.dos(f"# {label} DOS (states/eV) Int\n" + rows)
         with self.assertRaisesRegex(ValueError, "eV"):
             charts.dos(rows, [("X", "# E (meV) ldos(E) pdos(E)\n" + rows)])
+        with self.assertRaisesRegex(ValueError, "eV"):
+            charts.dos(rows, [("X", "# E (J) ldos(E) pdos(E)\n# eV calibration\n" + rows)])
 
     def test_import_declaration_and_local_scope(self):
         with tempfile.TemporaryDirectory() as tmp:

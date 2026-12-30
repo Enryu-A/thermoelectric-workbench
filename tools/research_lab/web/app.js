@@ -45,7 +45,7 @@ const metric=(name,value,note,ico='stack')=>'<div class="metric"><div>'+icon(ico
 const metrics=(...items)=>'<div class="metrics">'+items.join('')+'</div>'
 const actions={}, views={}, state={page:'home',task:'',tables:[],fits:[],logs:[],demo:false}
 const routes=[
- ['home','项目总览','home'],['runs','计算记录','runs'],['diff','参数对比','diff'],['monitor','作业监控','monitor'],
+ ['home','项目总览','home'],['workflow','计算流程','graph'],['jobs','作业查询','monitor'],['runs','计算记录','runs'],['diff','参数对比','diff'],['monitor','历史作业','monitor'],
  ['modes','声子振动','atom'],['charts','科研图谱','chart'],['scans','收敛分析','wave'],['transport','输运分析','stack'],
  ['cost','资源与故障','cpu'],['sources','证据索引','folder']
 ]
@@ -115,15 +115,15 @@ function header(title,sub,tools='') {
   return '<div class="page-title"><div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div>'+tools+'</div>'
 }
 function renderNav(){
-  const group=i=>({0:'工作空间',4:'数据分析',8:'追踪与核查'})[i]
+  const group=i=>({home:'工作空间',modes:'数据分析',cost:'追踪与核查'})[routes[i][0]]
   $('#rail').innerHTML='<div class="brand"><div class="logo">'+icon('atom',30)+'</div><div>热电研究台<small>THERMO LAB</small></div></div>'+
     '<nav>'+routes.map(([key,title,ico],i)=>(group(i)?'<h6>'+group(i)+'</h6>':'')+
     '<button data-act="go" data-id="'+key+'" class="'+(key===state.page?'chosen':'')+'">'+icon(ico,19)+title+'</button>').join('')+
-    '</nav><div class="rail-footer"><b><i class="dot"></i> 本地离线</b><span>只读快照 · 无站点连接</span></div>'
+    '</nav><div class="rail-footer"><b><i class="dot"></i> '+(DB.liveJobs?'本机只读服务':'本地离线')+'</b><span>'+(DB.liveJobs?'作业按配置查询':'只读快照 · 无站点连接')+'</span></div>'
   $('#topbar').innerHTML='<button aria-label="导航" id="nav-open" data-act="menu">'+icon('menu',20)+'</button>'+
     select('scope',[['','全部任务'],...DB.tasks.map(t=>[t.key,t.material+' / '+t.name])],state.task,'','scope')+
     '<span class="crumb">'+icon('right',13)+routes.find(r=>r[0]===state.page)[1]+'</span>'+
-    '<span class="spacer"></span><span class="timestamp" title="网页生成时间">'+icon('clock',15)+esc(time(DB.created))+' 快照</span>'+
+    '<span class="spacer"></span><span class="timestamp" title="网页生成时间">'+icon('clock',15)+(DB.syntheticReplay?'合成回放 · ':DB.liveJobs?'只读服务 · ':'')+esc(time(DB.created))+' 快照</span>'+
     btn('使用说明','help','','quiet','info')+btn('导入数据','import','','primary','upload')
   bind('scope','change',v=>{
     state.task=v;state.a=state.b=state.modeIndex=state.q=state.branch=state.filterRun=state.chart=undefined
@@ -156,7 +156,7 @@ Object.assign(actions,{go,close:closeDialog,menu(){document.body.classList.toggl
     catch{toast('浏览器未允许复制，可选中路径手动复制')}
   },
   help(){
-    show('工作台使用说明','<h3>本地快照</h3><p>用 --root 或 --data 显式指定并重新读取本机资料。刷新浏览器仍显示本次快照。只读科研文件，不同步队列，不登记、提交或修改原始计算。</p>'+
+    show('工作台使用说明','<h3>本地快照</h3><p>用 --root 或 --data 显式指定并重新读取本机资料。刷新浏览器仍显示本次快照。计算记录来自本地文件。作业查询页可导入快照，或在主动开启本机服务后只读刷新队列。</p>'+
       '<h3>从一次尝试开始</h3><p>在“计算记录”中打开 RUN、参数、来源清单与关联记录。选择两次尝试对比参数卡、输入与回显。点击图下来源可以核对原始文件。</p>'+
       '<h3>分析与导出</h3><p>在“声子振动”中拖动旋转、滚轮缩放，选 q 点和模式。科研图谱支持 SVG、PNG 和带来源的 JSON。数据导入仅保留在本页内存，可下载模板。关闭页面即清除临时导入。</p>'+
       '<h3>使用边界</h3><p>读数、阈值筛查和故障关键词均用于诊断。独立复核与科学验收查原记录。快照含本地路径与科研数据，请留在本机。</p>'+

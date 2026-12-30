@@ -130,6 +130,9 @@ class Calculation(unittest.TestCase):
     def test_make_control_syntax_selective_dynamics_and_bounds(self):
         self.write("BORN", "1\n1 0 0 0 1 0 0 0 1\n0 0 0 0 0 0 0 0 0\n")
         self.write("POSCAR", "Si\n1.0\n2 0 0\n0 2 0\n0 0 2\nSi\n1\nSelective dynamics\nDirect\n0.25 0 0 T T F\n")
+        self.assertNotEqual(self.cli("make_control").returncode, 0)
+        p = self.work / "POSCAR"
+        self.write("POSCAR", p.read_text(encoding="utf-8").replace("T T F", "T T T"))
         res = self.cli("make_control", "--ngrid", "4", "4", "4", "--norientations", "2")
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("convergence=.TRUE.", res.stdout)
@@ -185,8 +188,14 @@ class Calculation(unittest.TestCase):
         self.write("N4/BTE.KappaTensorVsT_CONV",
                    "300 nan 0 0 0 10 0 0 0 10 5\n300 10 0 0 0 10 0 0 0 10 5\n")
         self.write("N6/BTE.KappaTensorVsT_CONV", "300 12 0 0 0 12 0 0 0 12 5\n")
-        res = self.cli("collect_kappa", "N4", "N5", "N6",
-                       "--xvals", "4.5", "5.5", "6.5", "--out", "kres")
+        for bad in ("300 nan 0 0 0 10 0 0 0 10 5", "350 10 0 0 0 10 0 0 0 10 5"):
+            self.write("N4/BTE.KappaTensorVsT_CONV", bad + "\n")
+            self.assertNotEqual(self.cli("collect_kappa", "N4", "--T", "300", "--out", "bad").returncode, 0)
+            self.assertFalse((self.work / "bad.csv").exists())
+        self.write("N4/BTE.KappaTensorVsT_CONV", "300 10 0 0 0 10 0 0 0 10 5\n")
+        self.assertNotEqual(self.cli("collect_kappa", "N4", "N5", "N6", "--out", "bad").returncode, 0)
+        res = self.cli("collect_kappa", "N4", "N6",
+                       "--xvals", "4.5", "6.5", "--out", "kres")
         self.assertEqual(res.returncode, 0, res.stderr)
         with (self.work / "kres.csv").open(encoding="utf-8") as f:
             rows = list(csv.DictReader(f))

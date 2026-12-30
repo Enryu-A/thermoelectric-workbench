@@ -354,7 +354,9 @@ def check(scf, nscf, epw, ph=None, scf_out=None, nscf_out=None, ph_out=None, upf
         if inputs["scattering"] and inputs.get("channel"):
             headers = echoed.get("mobility_headers")
             channels = ["electron", "hole"] if inputs["int_mob"] else [inputs["channel"]]
-            if not headers:
+            if echoed.get("mobility_header_conflict"):
+                issues.append(f"{key} 密度与迁移率的载流子表头矛盾")
+            elif not headers:
                 warnings.append(f"{key} 未识别迁移率通道表头，需核原始表格")
             elif headers != channels:
                 issues.append(f"{key} 迁移率表头与预期载流子通道不符")

@@ -1,5 +1,9 @@
 # Workflow guides · 技能入口
 
+[Hands-on tutorial](workflow.md) · [计算教程](workflow.zh-CN.md) · [Stage reference](stages.md) · [只读作业查询](monitor.zh-CN.md)
+
+Use the same tools from a terminal via python tools/flow.py plan or post. Keep site-specific policies in your private installation.
+
 The repository includes eight Markdown guides with `name` and `description` metadata. Start at the thermoelectric guide and open only the sections relevant to the task. You can use these files directly without a specific assistant or plugin host. If your host reads `SKILL.md`, keep the relative directory structure and configure access to this repository explicitly. Commands assume the repository root.
 
 | 任务 | 入口 |

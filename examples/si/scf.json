@@ -1,0 +1,70 @@
+{
+  "stage": "scf",
+  "assets": {
+    "pseudo/Si.upf": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "prefix": "si",
+  "groups": {
+    "control": {
+      "verbosity": "high",
+      "tprnfor": true,
+      "tstress": true
+    },
+    "system": {
+      "ecutwfc": 40,
+      "ecutrho": 320,
+      "occupations": "fixed"
+    },
+    "electrons": {
+      "conv_thr": 1e-8
+    }
+  },
+  "species": [
+    [
+      "Si",
+      28.085,
+      "Si.upf"
+    ]
+  ],
+  "positions": [
+    [
+      "Si",
+      0,
+      0,
+      0
+    ],
+    [
+      "Si",
+      0.25,
+      0.25,
+      0.25
+    ]
+  ],
+  "cell": [
+    [
+      0,
+      2.715,
+      2.715
+    ],
+    [
+      2.715,
+      0,
+      2.715
+    ],
+    [
+      2.715,
+      2.715,
+      0
+    ]
+  ],
+  "mesh": [
+    4,
+    4,
+    4
+  ],
+  "offset": [
+    0,
+    0,
+    0
+  ]
+}

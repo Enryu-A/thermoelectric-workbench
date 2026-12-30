@@ -167,7 +167,7 @@ class Precheck(Sandbox):
         r_2d = self.pair(log=log.replace("[cm^-3]", "[cm^-2]"))
         self.assertEqual(r_2d["outputs"]["epw2"]["values"]["mobility_headers"], ["hole"])
         mismatched = log.replace("Hole mobility", "Electron mobility")
-        r_bad = self.pair(log=mismatched)
+        r_bad = self.pair(log=mismatched, code=1)
         self.assertNotIn("mobility_headers", r_bad["outputs"]["epw2"]["values"])
 
     def test_plot_and_projection_constraints(self):

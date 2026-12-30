@@ -2,6 +2,8 @@
 
 [简体中文](guide.zh-CN.md) · [Home](../README.md) · [Open the synthetic demo](https://dkren821.github.io/thermoelectric-workbench/)
 
+See the [calculation tutorial](workflow.md) for inputs, execution and post-processing, and the [monitor guide](monitor.md) for the dedicated read-only jobs page. The local **计算流程** view exports a blank card for each stage. **历史作业** shows archived evidence.
+
 All numbers on this page are synthetic. The online demo has four views. The local app also reads your own files and saved run records.
 
 ## 1. Recalculate one point

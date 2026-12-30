@@ -167,8 +167,34 @@ def parse_input(text, *, scf=False):
     return result
 
 
+def generated_parameters(text, incar):
+    """Only the project's one-assignment-per-line INCAR / CONTROL format."""
+    values = {}
+    for row in text.splitlines():
+        row = row.strip()
+        if not row or row.startswith(("#", "!", "&", "/")):
+            continue
+        match = re.fullmatch(r"([\w(),:]+)\s*=\s*(.+)", row)
+        if not match or match[1].lower() in values:
+            raise ValueError("unrecognized or duplicate parameter")
+        key, field = match[1].lower(), match[2]
+        if key in ("ngrid(:)", "scell(:)"):
+            values[key] = "×".join(part.strip() for part in field.split(","))
+        elif incar or ("," not in field and key not in ("types", "elements")):
+            values[key] = field
+    return params({"settings": values})
+
+
 def planned(card):
     out = params(card.get("groups", {}) if isinstance(card.get("groups"), dict) else {})
+    if isinstance(card.get("tags"), dict):
+        tags = {k: " ".join(map(str, v)) if isinstance(v, list) else v for k, v in card["tags"].items()}
+        out.update(params({"incar": tags}))
+    if card.get("stage") == "shengbte":
+        for group, key in (("allocations", "ngrid(:)"), ("crystal", "scell(:)")):
+            row = card.get("groups", {}).get(group, {})
+            if isinstance(row, dict) and isinstance(row.get(key), list):
+                out[key] = "×".join(map(str, row[key]))
     for section in ("epw", "inputph", "input"):
         if isinstance(card.get(section), dict):
             out.update(params({section: card[section]}))
@@ -212,6 +238,8 @@ def parse_output(report):
         elif isinstance(v, list):
             v = "×".join(map(str, v))
         out[name] = value(v) if name != "pseudo_files" else v
+    if "ENCUT_eV" in vals:
+        out["encut"] = value(vals["ENCUT_eV"])
     if report.get("version"):
         out["软件版本"] = safe_text(report["version"])
     return out
@@ -231,7 +259,10 @@ def extract(cat, folder):
         if not re.fullmatch(r"[\w.-]+\.in", file.name):
             continue
         try:
-            one = parse_input(cat.text(file))
+            if file.name in ("INCAR.in", "CONTROL.in"):
+                one = generated_parameters(cat.text(file), file.name == "INCAR.in")
+            else:
+                one = parse_input(cat.text(file))
             if one:
                 names.append((file.name, one))
         except (ValueError, OSError, IndexError, TypeError):

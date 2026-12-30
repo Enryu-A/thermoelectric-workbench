@@ -9,6 +9,11 @@ Thumbs.db
 *.pem
 *.key
 *.local
+*.local.json
+*.jobs.json
+*.private.json
+/config/private/
+*.snapshot.json
 *.log
 *.out
 *.err

@@ -1,0 +1,18 @@
+# Synthetic frequencies in THz and relative path distances
+nqpoint: 4
+natom: 1
+segment_nqpoint: [2, 2]
+labels: [[G, X], [X, L]]
+phonon:
+- q-position: [0, 0, 0]
+  distance: 0
+  band: [{frequency: -0.02}, {frequency: 0}, {frequency: 0}]
+- q-position: [0.5, 0, 0]
+  distance: 1
+  band: [{frequency: 1}, {frequency: 2}, {frequency: 3}]
+- q-position: [0.5, 0, 0]
+  distance: 1
+  band: [{frequency: 1}, {frequency: 2}, {frequency: 3}]
+- q-position: [0.5, 0.5, 0.5]
+  distance: 2
+  band: [{frequency: 1.5}, {frequency: 2.5}, {frequency: 3.2}]

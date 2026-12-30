@@ -136,7 +136,7 @@ def summarize(conv_file, plan, tmin, maxiter_used):
         w("  缺档意味着相邻数据点之间可能跨了多档网格、或末尾没有确认档，"
           "κ_avg 的相邻变化不再是相邻网格步的变化，据此定 ngrid 不可靠。"
           "请补齐缺档后重跑（失败档看各自的 `log.dat`；mpirun 段错误/内存不足时"
-          "可减小 MPI_NP、或降低 ngrid 上限后重试 —— 本站规定单节点，**不要改用多节点**），"
+          "核实内存用量、MPI 布局和站点资源限制，调整计划后重新测试），"
           "再按本页判据判断。")
     elif len(rows) >= 3:
         totals = [sums[r[0]] for r in rows]
