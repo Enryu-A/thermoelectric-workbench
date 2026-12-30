@@ -1,0 +1,2408 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GnYn7DKM2UBiRwoZl931GGjcBcskJM6GK/U/F4s963w='; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>热电研究台 · Thermoelectric Workbench Demo</title>
+<style>/* Offline lab. Use local fonts, high-contrast controls, wide data grids and a compact navigation rail. */
+:root{
+  --bg:#f3f6f8;--surface:#fff;--nav:#102737;--ink:#142e40;--muted:#607788;--border:#dce5ea;
+  --teal:#007870;--deep:#006b66;--tint:#e7f5f1;--warn:#9c5a15;--bad:#b33e3d;--rail:208px;
+  --pad:clamp(18px,2.55vw,42px);--gap:19px;--radius:14px;--shadow:0 2px 4px #13364503,0 5px 20px #244c6403;
+  font:14px/1.58 "Segoe UI","Microsoft YaHei UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;
+  color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums;scroll-padding-top:85px
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,h4,h6,p{margin:0}
+body{min-width:320px}
+h1,h2,h3{letter-spacing:-.015em;line-height:1.38;font-weight:650}
+h1{font-size:26px}
+h2{font-size:21px}
+h3{font-size:16px}
+p{margin:9px 0;overflow-wrap:anywhere}
+small,.small,.meta{font-size:12px;color:var(--muted)}
+a{text-decoration:none;color:var(--teal)}
+button,select,input{font:inherit;color:inherit;accent-color:var(--teal)}
+button{background:none;border:0;cursor:pointer;padding:0}
+button:disabled{opacity:.55;cursor:default}
+button,a,select,input{outline-offset:3px}
+:focus-visible{outline:2px solid #19a896}
+::selection{background:#bcf0e8}
+[hidden]{display:none!important}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#bccbd6;border-radius:9px}
+::-webkit-scrollbar-track{background:transparent}
+svg{vertical-align:middle;flex:none}
+code,.filepath,.mono,.path-cell{font-family:"Cascadia Mono","Consolas","Microsoft YaHei",monospace;font-size:12px;overflow-wrap:anywhere}
+.muted,.note{color:var(--muted);font-size:13px}
+.note{line-height:1.7;margin:12px 0 0}
+.note.small{font-size:12px}
+#rail{position:fixed;inset:0 auto 0 0;z-index:5;display:flex;flex-direction:column;width:var(--rail);padding:26px 15px 12px;background:var(--nav);color:#fff;overflow:auto}
+.brand,.row-key,.meta,.rail-footer b,.timestamp,.crumb,.btn,.tag,.metric>div,.spread,.page-title,.panel-title,.flow,.tabs,.search,.pills,.legend,.legend span,.lineage,.stages,.stages>span,.modal-top,.detail-row,.bar>span,.toggle{display:flex;align-items:center;gap:8px}
+.brand{padding:1px 6px 16px;gap:12px;font-size:18px;font-weight:600;line-height:1.2;white-space:nowrap}
+.brand small{display:block;font-size:10px;line-height:1.2;color:#99c7cd;letter-spacing:.18em;margin-top:5px;font-weight:500}
+.logo{display:grid;place-items:center;width:38px;height:38px;border:1px solid #73cfbf6b;border-radius:12px;background:#1d514f;color:#8cf0d9}
+#rail h6{color:#8ca8b9;padding:21px 13px 7px;font-size:11px;font-weight:500;letter-spacing:.1em}
+#rail nav button{display:flex;width:100%;align-items:center;gap:12px;white-space:nowrap;margin:3px 0;padding:10px 14px;font-size:14px;border-radius:8px;color:#c0d1dc;text-align:left;transition:background .14s,color .14s}
+#rail nav button svg{color:#9bb7c7}
+#rail nav button:hover{background:#203e50;color:#fff}
+#rail nav button.chosen{color:#fff;background:#1d4a4f;font-weight:600}
+#rail nav button.chosen svg{color:#65e1c2}
+.rail-footer{margin-top:auto;display:flex;flex-direction:column;font-size:11px;color:#93acba;padding:28px 10px 9px;gap:5px}
+.rail-footer b{font-size:13px;font-weight:500;color:#d4e7ec;border-top:1px solid #2b4658;padding-top:15px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#57d7ad;box-shadow:0 0 0 4px #39b89822}
+#frame{margin-left:var(--rail);min-width:0}
+#topbar{height:67px;display:flex;align-items:center;gap:14px;padding:0 var(--pad);background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:4}
+#nav-open{display:none}
+.crumb,.timestamp{color:var(--muted);font-size:13px;white-space:nowrap}
+.crumb{gap:12px}
+.spacer{flex:1}
+#content{padding:26px var(--pad) 60px;max-width:1740px;margin:auto}
+.page-title,.panel-title,.spread,.modal-top{justify-content:space-between;flex-wrap:wrap}
+.page-title{margin:0 0 22px;gap:14px}
+.page-title p{font-size:13px;color:var(--muted);margin:6px 0 0}
+.btn{display:inline-flex;justify-content:center;gap:6px;min-height:35px;padding:6px 13px;background:#fff;border:1px solid #d2dee4;color:#28485d;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap;max-width:100%;transition:background .15s,border-color .15s}
+.btn:hover{color:var(--deep);border-color:#9dbebf;background:#f0f9f7}
+.btn.primary,.btn.secondary{background:var(--teal);color:white;border-color:var(--teal)}
+.btn.primary:hover,.btn.secondary:hover{background:#006660}
+.btn.danger{color:var(--bad);background:#fff7f5;border-color:#f1d5cf}
+.btn.tiny{padding:4px 10px;min-height:29px;font-size:12px;border-radius:7px}
+.btn.quiet{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.quiet:hover{background:var(--bg);color:var(--teal)}
+.btn.link{min-height:unset;border:none;color:var(--deep);background:none;padding:1px;white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.52}
+.btn.link:hover{text-decoration:underline;text-underline-offset:3px}
+.btn.chip{min-height:29px;padding:4px 9px;font-size:12px;white-space:normal;word-break:break-word;text-align:left;background:#f6f9fa;border-color:#dde7eb;border-radius:7px}
+.btn.chip:hover{color:var(--deep);background:var(--tint)}
+.tabs{display:inline-flex;gap:2px;flex-wrap:wrap;border:1px solid var(--border);border-radius:9px;background:#eef3f5;padding:3px}
+.tabs .btn{min-height:28px;background:none;border:0;padding:4px 11px;color:#577080;border-radius:6px}
+.tabs .active{background:white;color:var(--deep);box-shadow:0 1px 4px #0b374018;font-weight:600}
+.subnav{margin:0 0 17px}
+.subnav .tabs{background:transparent;border:0;border-bottom:1px solid var(--border);padding:0;gap:4px;border-radius:0}
+.subnav .btn{padding:9px 14px;border-bottom:2px solid transparent;border-radius:0;font-size:14px}
+.subnav .active{background:transparent;box-shadow:none;border-bottom-color:var(--teal)}
+.flow,.pills,.legend,.lineage,.detail-row,.stages{flex-wrap:wrap}
+.flow{gap:10px;align-items:flex-end}
+.flow>.flow{gap:6px}
+.flow+.flow,.flow+.grid-scroll,.control+.flow,.flow+.control,.tip+.flow,.grid-scroll+.flow,.spread+.spread,.detail-row{margin-top:14px}
+.flow>.muted,.flow>.tag,.flow>.toggle,.flow>.btn.link{align-self:center}
+.grow{flex:1;min-width:190px;max-width:100%}
+.grow .control{width:100%}
+.control{display:flex;flex-direction:column;gap:5px;max-width:100%}
+.control span{color:#566e80;font-size:12px;font-weight:500}
+select,.control input,.search{border:1px solid #d2dfe6;border-radius:8px;background:#fff;min-height:36px;font-size:13px;max-width:100%;padding:6px 10px}
+select{cursor:pointer;text-overflow:ellipsis;max-width:min(320px,100%)}
+select:hover,.control input:hover,.search:focus-within{border-color:#8aafb4}
+.control.grow select,.grow .control select,.control.scope select{width:100%;max-width:100%}
+.control.scope select{width:auto;max-width:291px;font-size:14px;font-weight:600;border-color:transparent;padding-left:2px}
+.control input{width:112px}
+.search{color:#76909e;flex:1;min-width:190px}
+.search input{width:100%;min-width:64px;background:transparent;outline:none;border:0;padding:0;color:var(--ink)}
+.toolbar,.panel,.metric{background:var(--surface);padding:20px;border:1px solid var(--border);border-radius:var(--radius);min-width:0;box-shadow:var(--shadow);margin-bottom:var(--gap)}
+.toolbar{padding:16px 19px}
+.panel-title{margin-bottom:16px;gap:10px}
+.panel-title>.flow{gap:6px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:0 0 var(--gap)}
+.metric{padding:17px 19px 15px;margin:0}
+.metric>div{color:#466174;font-size:13px;font-weight:500}
+.metric>div svg{color:var(--teal)}
+.metric strong{display:block;font-weight:610;line-height:1.16;font-size:clamp(24px,2vw,33px);letter-spacing:-.02em;margin:10px 0 5px;overflow-wrap:anywhere}
+.metric small{display:block;color:#637c8c;overflow-wrap:anywhere}
+.two,.overview,.mode-layout,.stack{display:grid;gap:var(--gap);min-width:0}
+.overview{grid-template-columns:minmax(0,1.33fr) minmax(0,1fr);align-items:start}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mode-layout{grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);align-items:start;margin-bottom:var(--gap)}
+.stack{grid-template-columns:minmax(0,1fr);align-content:start}
+.stack>.panel,.mode-layout>.panel{margin-bottom:0}
+.project+.project,.footer-line,.alert-row+.alert-row,.lineage,.stages{border-top:1px solid #e5ecef;padding-top:14px;margin-top:14px}
+.project+.project{margin-top:18px;padding-top:18px}
+.project h3{font-size:17px;letter-spacing:.01em}
+.row-key{gap:12px}
+.round-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;color:var(--teal);background:var(--tint)}
+.project .muted{font-size:12px}
+.project .task-text{color:#385469;line-height:1.75;font-size:13px;min-height:44px;margin:14px 0}
+.project .meta{margin-top:4px}
+.breakdown{height:7px;display:flex;gap:2px;border-radius:5px;overflow:hidden}
+.legend{margin-top:10px;gap:7px 17px;font-size:12px;color:#4d6777}
+.legend span{gap:6px}
+.legend i,.bar>span i{display:inline-block;flex:none;width:9px;height:9px;border-radius:3px}
+.footer-line{border:0;margin-top:9px;padding:0}
+.footer-line .btn{font-size:12px}
+.alert-row{display:flex;gap:10px;font-size:13px;overflow-wrap:anywhere}
+.alert-row .meta{margin-top:5px;font-size:12px}
+.attention{color:#bd7d2f;margin-top:1px}
+.lineage{font-size:12px;gap:9px;color:#73909e;max-height:175px;overflow:auto}
+.tag{display:inline-flex;gap:4px;border-radius:6px;max-width:100%;font-size:12px;color:#476172;background:#edf2f5;font-weight:500;padding:3px 8px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+.tag.good{background:#e3f5ef;color:#047466}
+.tag.warn{background:#fff3df;color:#92561a}
+.tag.bad{background:#fceae8;color:var(--bad)}
+.tip{background:#eaf4f5;border-radius:9px;padding:12px 15px;color:#326674;display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.65;margin:13px 0;overflow-wrap:anywhere}
+.tip svg{margin-top:2px}
+.tip.caution{background:#fff5e5;color:#87521c}
+.tip:last-child{margin-bottom:0}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;background:#fff;padding:46px 20px;border:1px dashed #cddce2;border-radius:14px;margin:14px 0;color:var(--muted)}
+.empty h3{margin-top:16px;color:var(--ink)}
+.empty p{margin:8px 0 15px}
+.empty>svg{color:#69a69e}
+.grid-scroll{overflow:auto;max-width:100%;margin:11px 0 3px;max-height:660px;border:1px solid #e1e9ed;border-radius:9px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;text-align:left;line-height:1.52}
+thead th{font-size:12px;font-weight:600;color:#526b7c;background:#f3f7f9;position:sticky;top:0;z-index:1;white-space:nowrap}
+td,th{padding:11px 12px;vertical-align:middle;text-align:left}
+tbody td{border-top:1px solid #e6edf1;max-width:460px;min-width:68px;overflow-wrap:anywhere}
+tbody tr:hover{background:#f6fbfa}
+tbody td:first-child{min-width:88px}
+tbody td .tag{white-space:nowrap}
+tbody td:has(.btn.link){min-width:125px}
+tbody td .btn{font-size:13px}
+tbody td .tag+.tag{margin-left:3px}
+td .pills{min-width:140px}
+.wide-table td,.wide-table th{white-space:nowrap}
+.wide-table td:first-child,.wide-table th:first-child{position:sticky;left:0;min-width:180px;background:#fff;border-right:1px solid var(--border)}
+.wide-table th:first-child{background:#f3f7f9;z-index:2}
+.path-cell{display:block;min-width:200px;color:#496071}
+.figure{position:relative;min-width:0}
+.figure>svg{display:block;width:100%;height:auto;max-width:1180px;margin:0 auto;cursor:crosshair}
+.tooltip{position:absolute;pointer-events:none;max-width:90%;border-radius:7px;color:#fff;background:#102c3bf2;padding:7px 10px;font-size:12px;box-shadow:0 4px 12px #102c3b24}
+#preview{margin:0 -10px 6px}
+.crystal-card{align-self:stretch;display:flex;flex-direction:column}
+.scene{display:flex;gap:4px;flex:1;min-height:385px;margin:0 0 15px}
+.scene canvas{min-width:0;width:100%;height:clamp(390px,48vh,625px);align-self:stretch;flex:1;cursor:grab;border-radius:10px;touch-action:none;border:1px solid #e0eaed}
+.scene canvas:active{cursor:grabbing}
+.slider{display:grid;align-items:center;gap:8px;grid-template-columns:58px 1fr 61px;font-size:13px;margin:9px 0}
+.slider input{width:100%;min-width:25px;cursor:pointer}
+.slider output{text-align:right;color:#405f70}
+.toggle{font-size:12px;gap:4px;cursor:pointer}
+.toggle input{margin:0}
+.bar{display:grid;grid-template-columns:minmax(78px,auto) 1fr minmax(52px,auto);gap:10px;align-items:center;margin:11px 0;font-size:13px}
+.bar>div{height:7px;border-radius:5px;background:#edf1f5;overflow:hidden}
+.bar>div i{display:block;height:100%;border-radius:5px}
+.bar b{text-align:right;font-weight:600}
+details{margin-top:12px;max-width:100%}
+summary{font-size:13px;cursor:pointer;font-weight:550;color:#386073;padding:3px 0}
+details[open] summary{margin-bottom:9px}
+dialog{width:min(94vw,875px);max-width:96%;max-height:88vh;overflow:auto;border:0;border-radius:17px;padding:0;color:var(--ink);box-shadow:0 22px 65px #102b3d33}
+dialog::backdrop{background:#0b233a67;backdrop-filter:blur(2px)}
+.modal-top{position:sticky;top:0;z-index:3;background:white;padding:20px 24px;border-bottom:1px solid var(--border);flex-wrap:nowrap}
+.modal-top h2{overflow-wrap:anywhere;font-size:18px}
+.modal-top button{padding:3px;color:var(--muted)}
+.modal-content{padding:20px 24px 26px}
+.modal-content h3{font-size:15px;margin:21px 0 9px}
+.modal-content p{color:#425f71;line-height:1.75;font-size:13px}
+.modal-content .tip:first-child{margin-top:0}
+.modal-content .flow{align-items:center}
+.filepath{background:#f1f5f7;font-size:13px;user-select:all;border-radius:8px;margin-bottom:13px;padding:10px 13px}
+.chain{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:10px;background:#f6f9fa;padding:15px;border-radius:10px;font-size:13px;overflow-wrap:anywhere}
+.chain small{display:block;margin-bottom:7px}
+.chain button{margin:3px 4px 2px 0;background:#fff!important}
+.stages>span{font-size:13px;color:#748491;padding:5px 10px;border-radius:7px;gap:5px;background:var(--bg)}
+.stages>span.done{color:var(--teal);background:var(--tint)}
+#toast{position:fixed;z-index:10;left:50%;bottom:36px;transform:translate(-50%,12px);padding:12px 20px;background:#163748;color:#fff;font-size:14px;opacity:0;pointer-events:none;border-radius:10px;max-width:min(520px,85vw);transition:opacity .2s,transform .2s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (min-width:1600px){:root{--rail:228px;--gap:23px}.panel{padding:24px}}
+@media (max-width:1220px){
+  :root{--rail:182px;--gap:15px;--pad:21px}
+  #rail{padding:22px 11px 11px}.brand{gap:8px;font-size:16px}.brand small{font-size:9px}
+  #topbar{gap:9px}.metric{padding:15px}.metrics{gap:12px}
+  .panel{padding:16px}.toolbar{padding:14px}.page-title{margin-bottom:17px}
+  .overview{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .mode-layout{grid-template-columns:minmax(0,1.5fr) minmax(296px,1fr)}
+}
+@media (max-width:1030px){
+  :root{--rail:0px}
+  #rail{width:210px;transform:translateX(-100%);transition:transform .15s}
+  body.menu-on #rail{transform:translateX(0);box-shadow:4px 0 30px #10273735}
+  #nav-open{display:block}
+}
+@media (max-width:830px){
+  :root{--pad:16px;--gap:14px}#content{padding-top:19px}
+  .overview,.mode-layout,.two{grid-template-columns:minmax(0,1fr)}
+  .timestamp{display:none}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #topbar{height:58px}.page-title h1{font-size:23px}
+  .mode-layout>.stack{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chain{grid-template-columns:minmax(0,1fr)}.chain>svg{transform:rotate(90deg)}
+}
+@media (max-width:625px){
+  :root{--pad:11px;--gap:12px}
+  #topbar{gap:6px}
+  .crumb,.timestamp,#topbar .quiet{display:none}
+  .control.scope{min-width:0;max-width:calc(100% - 152px)}.control.scope select{font-size:13px}
+  h3{font-size:15px}
+  .panel,.metric{padding:14px}.metric>div,.metric small{font-size:12px}
+  .toolbar{padding:12px}.toolbar .grow{min-width:100%}
+  .toolbar select{max-width:100%}
+  .metrics{gap:10px}.metric strong{font-size:23px}.page-title{margin-bottom:14px;gap:10px}
+  .flow,.pills{gap:7px}.panel-title{margin-bottom:12px}
+  .subnav .btn{font-size:13px;padding:8px}
+  .modal-top,.modal-content{padding:15px}
+  .mode-layout>.stack{grid-template-columns:minmax(0,1fr)}
+  .scene.double{display:grid;grid-template-columns:minmax(0,1fr)}
+  .scene canvas{height:345px}.scene{min-height:335px}
+  .legend{gap:6px 11px}.panel-title>.flow{max-width:100%}
+  .figure{overflow-x:auto}.figure>svg{min-width:560px}
+  #preview .figure>svg{min-width:0}
+  .search{width:100%;flex:auto}.tag{font-size:11px}
+  .tabs .btn{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#rail nav button{height:auto;min-height:55px;padding-block:10px}
+#rail nav button span{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+#rail nav button small{font-size:12px;font-weight:400;color:#c4dce6}
+#topbar a{text-decoration:none;white-space:nowrap}
+#topbar .quiet[data-act="help"]{display:inline-flex;white-space:nowrap}
+.page-title .tabs:has([data-act="demoView"]){display:none}
+.demo-label{color:var(--teal);font-size:14px;white-space:nowrap}
+[data-act="demoView"],[data-act="import"],[data-act="choose"]{display:none}
+@media(max-width:540px){.demo-label span{display:none}#topbar{gap:5px;padding-inline:10px}#topbar .btn{padding-inline:8px}}
+@media(max-width:370px){#topbar .btn svg{display:none}}
+</style>
+</head>
+<body>
+<aside id="rail"></aside>
+<div id="frame">
+<header id="topbar"></header>
+<main id="content"><noscript>需在本机浏览器中启用 JavaScript 才能浏览离线数据。</noscript></main>
+</div>
+<dialog id="dialog" aria-label="详情"><div id="dialog-body"></div></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="files" multiple accept=".csv,.tsv,.json" hidden>
+<script type="application/json" id="data">{"format":"research-lab/1","created":"","tasks":[],"snapshot":"","problems":[],"files":[{"path":"demo.dyn1.xml","manual":true,"sha256":"7bd2c3900acee62075fa0f5a320e969a4acc130cead4ad8681889a6bf57ee5eb","bytes":1334,"open":false,"note":"synthetic fixture"}],"issues":[],"roots":[],"modes":[{"task":"","run":"","name":"合成双原子晶胞 · Synthetic","kind":"DFPT 原始网格","structure":{"cell":[[3.8100759185016,0.0,0.0],[0.0,3.8100759185016,0.0],[0.0,0.0,3.8100759185016]],"labels":["Si","O"],"masses":[28.0,16.0],"xyz":[[0.0,0.0,0.0],[1.9050379592508,1.9050379592508,1.9050379592508]],"alat":3.8100759185016},"points":[{"q":[0.5,0.0,0.0],"cart":[0.5,0.0,0.0],"modes":[{"f":1.0,"u":[0.0,0.0,0.707106781187,0.0,0.0,0.0,0.0,0.0,-0.707106781187,0.0,0.0,0.0]},{"f":1.5,"u":[0.0,0.0,0.0,0.0,0.707106781187,0.0,0.0,0.0,0.0,0.0,-0.707106781187,0.0]},{"f":2.0,"u":[0.707106781187,0.0,0.0,0.0,0.0,0.0,-0.707106781187,0.0,0.0,0.0,0.0,0.0]},{"f":3.0,"u":[0.0,0.0,0.707106781187,0.0,0.0,0.0,0.0,0.0,0.707106781187,0.0,0.0,0.0]},{"f":4.0,"u":[0.0,0.0,0.0,0.0,0.707106781187,0.0,0.0,0.0,0.0,0.0,0.707106781187,0.0]},{"f":5.0,"u":[0.707106781187,0.0,0.0,0.0,0.0,0.0,0.707106781187,0.0,0.0,0.0,0.0,0.0]}],"root_fixed":false,"index":1,"source":0}]}],"charts":[],"scans":[],"tables":[],"release":false,"publicDemo":true,"build":"b307f9310bae59e8e8649a885d64a2a5b5625163db82964fdf0d90ec6e411d36"}</script>
+<script>/* All quantities use the units in the column name. The browser and Node tests run the same code. */
+const Physics = (() => {
+  'use strict'
+  const finite = Number.isFinite
+  const check = (ok, msg) => { if (!ok) throw Error(msg) }
+  function number(x,field='读数') {
+    const v=String(x??'').trim()
+    check(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[EeDd][+-]?\d+)?$/.test(v),field+' 缺少有效数字')
+    const a=Number(v.replace(/[Dd]/,'e'))
+    check(finite(a),field+' 超出数值范围')
+    return a
+  }
+  function positive(x,key) {
+    const a=number(x,key)
+    check(a>0,key+' 必须为正数')
+    return a
+  }
+  function csv(text) {
+    const lines=text.replace(/^\uFEFF/,'').split(/\r\n?|\n/).filter(s=>s.trim()&&!s.trimStart().startsWith('#'))
+    check(lines.length>1 && lines.length<=100001,'表格需要标题和 1 至 100000 条数据')
+    const sep=lines[0].includes('\t')?'\t':','
+    const parse=s=>{
+      let cell='', quoted=false
+      const cols=[]
+      for (let i=0;i<s.length;i++) {
+        if (s[i]==='"') {
+          if (quoted && s[i+1]==='"') {cell+='"'; i++}
+          else quoted=!quoted
+        } else if (s[i]===sep&&!quoted) { cols.push(cell.trim()); cell='' }
+        else cell+=s[i]
+      }
+      check(!quoted,'引号不完整，不支持跨行字段')
+      cols.push(cell.trim())
+      return cols
+    }
+    const keys=parse(lines.shift())
+    check(keys.length>1&&new Set(keys).size===keys.length&&keys.every(k=>k&&!['__proto__','prototype','constructor'].includes(k)),'表头缺失或重复')
+    return lines.map((s,i)=>{
+      const cells=parse(s)
+      check(cells.length===keys.length,'第 '+(i+2)+' 行列数不符')
+      return Object.fromEntries(keys.map((k,j)=>[k,cells[j]]))
+    })
+  }
+  function group(rows,key) {
+    const groups=new Map()
+    for (const r of rows) {
+      const k=key(r)
+      if (!groups.has(k)) groups.set(k,[])
+      groups.get(k).push(r)
+    }
+    return groups
+  }
+  const scalar=v=>Array.isArray(v)?v.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a,0):v
+  const vector=v=>Array.isArray(v)?v:[v]
+  function delta(a,b) {
+    const x=vector(a),y=vector(b)
+    if (!x.length||x.length!==y.length||![...x,...y].every(finite)) return null
+    const signed=scalar(x.map((n,i)=>n-y[i]))
+    const denom=Math.abs(scalar(y))
+    return {signed,abs:Math.abs(signed),percent:denom===0?null:Math.abs(signed)/denom*100}
+  }
+  function assess(set,metric,tolerance,mode='abs') {
+    const rows=[], flags=new Set(), base=set.points.find(p=>!p.joint)
+    let last=null
+    const validTol=finite(tolerance)&&tolerance>0
+    if (!validTol) flags.add('尚未指定容差')
+    if (set.partial) flags.add('固定条件或计划范围待核')
+    for (const p of set.points) {
+      const value=p.values[metric]
+      const reasons=[]
+      const mul=Object.keys({...base?.params,...p.params}).filter(k=>k!==set.axis &&
+        JSON.stringify(base?.params[k])!==JSON.stringify(p.params[k]))
+      if (p.why) reasons.push(p.why)
+      if (mul.length) reasons.push('同时改变 '+mul.join('、'))
+      if (p.joint) reasons.push('联合对照')
+      if (!vector(value).length||!vector(value).every(finite)) reasons.push('缺有效读数')
+      if (!p.joint && last && !(p.x>last.x)) reasons.push('档位重复或倒序')
+      const d=last&&!reasons.length?delta(value,last.values[metric]):null
+      if (last&&!d&&!reasons.length) reasons.push('分量不匹配')
+      if (mode==='percent'&&d&&d.percent===null) reasons.push('前值为零，相对变化未定义')
+      const diff=d?.[mode]
+      rows.push({p,v:scalar(value),d,reason:reasons.join(' · '),
+        pass:!set.partial&&!reasons.length&&validTol&&finite(diff)?diff<=tolerance:null})
+      if (p.joint) continue
+      if (reasons.length) flags.add('存在未核实或不可比档位')
+      last=reasons.length?null:p
+    }
+    const usable=rows.filter(r=>!r.p.joint)
+    if (usable.length<3) flags.add('不足三档')
+    // Both successive changes and the end-to-end drift of the last three levels must be small.
+    const drift=usable.length>=3?delta(usable.at(-1).p.values[metric],usable.at(-3).p.values[metric]):null
+    const stable=flags.size?null:usable.slice(-2).every(r=>r.pass===true)&&finite(drift?.[mode])&&drift[mode]<=tolerance
+    return {rows,flags:[...flags],drift,stable}
+  }
+
+  function scans(input, file) {
+    const excluded=['scan','axis','level','metric','unit','value','T_K','carrier','method','direction','n_cm3','status','evidence','cost_core_h','planned','source']
+    const conditions=['T_K','carrier','method','direction','n_cm3']
+    const result=[]
+    const main=group(input,r=>JSON.stringify([r.scan,r.axis,r.metric,r.unit]))
+    for (const selection of main.values()) {
+      const first=selection[0]
+      check(first.scan&&first.axis&&first.metric&&first.unit,'缺少扫描名称、变量、物性或单位')
+      check(!['__proto__','constructor','prototype'].includes(first.metric)&&!['__proto__','constructor','prototype',...excluded].includes(first.axis),'参数名与保留字段冲突')
+      check(selection.every(r=>!r.T_K||positive(r.T_K,'T_K')>0),'温度无效')
+      check(selection.every(r=>!r.n_cm3||positive(r.n_cm3,'n_cm3')>0),'浓度无效')
+      const plans=selection.map(r=>r.planned?r.planned.split('|').map(v=>number(v,'计划档位')):[])
+      const invalidPlan=plans.some(plan=>plan.some((x,i)=>i>0&&x<=plan[i-1]))
+      const expected=new Set(plans.flat())
+      const levels=[...new Set(selection.map(r=>number(r.level,'档位')))].sort((a,b)=>a-b)
+      const missing=levels.filter(n=>expected.size&&!expected.has(n))
+      const desired=[...new Set([...levels,...expected])].sort((a,b)=>a-b)
+      const byCondition=group(selection,r=>JSON.stringify(conditions.map(k=>r[k]||'')))
+      for (const data of byCondition.values()) {
+        const c=data[0],condition=conditions.map(k=>c[k]).filter(Boolean).join(' · ')
+        const key=first.metric
+        const points=data.map((r,i)=>{
+          const params=Object.fromEntries(Object.entries(r).filter(([k])=>!excluded.includes(k)))
+          const x=number(r.level,'档位')
+          const why=[]
+          if (!['ok','converged','accepted'].includes(r.status)) why.push('求解或数据未通过')
+          if (!r.evidence) why.push('缺来源')
+          if (r[r.axis]&&number(r[r.axis],r.axis)!==x)why.push('档位与实际参数矛盾')
+          if (r.carrier&&!carrier(r.carrier))why.push('载流子标识无效')
+          if (/^(?:IBTE|EPW|SERTA)/i.test(r.method||'')&&conditions.some(k=>!r[k]))why.push('EPW 工况不全')
+          if (r.cost_core_h&&number(r.cost_core_h)<0)why.push('核时为负')
+          if (expected.size&&!expected.has(x)) why.push('计划外档位')
+          if (!r.value) why.push('未计算')
+          return {x,params:{...params,[r.axis]:x},id:r.evidence||'档 '+(i+1),run:file.run,
+            refs:file.refs,why:why.join('、'),cost:r.cost_core_h?number(r.cost_core_h):null,
+            values:r.value?{[key]:number(r.value,key)}:{}}
+        })
+        const present=new Set(points.map(p=>p.x))
+        const disorder=points.some((p,i)=>i&&p.x<=points[i-1].x)
+        for (const x of desired) if (!present.has(x)) {
+          points.push({x,params:{[c.axis]:x},id:'缺档',values:{},why:'计划或同组缺档',refs:file.refs})
+        }
+        points.sort((a,b)=>a.x-b.x)
+        const fixed=Object.keys(points[0].params).filter(k=>k!==first.axis)
+        const partial=disorder||invalidPlan||!expected.size||!fixed.length||missing.length>0||!c.model||
+          data.some(r=>!r.planned||r.planned!==first.planned||fixed.some(k=>!r[k]))
+        result.push({task:file.task,run:file.run,name:[c.scan,c.axis,condition].filter(Boolean).join(' · '),
+          axis:c.axis,xlabel:c.axis,metric:key,points,metrics:{[key]:[key,c.unit]},condition,scan:c.scan,
+          partial,scope:'来源 '+file.name+'。核对表内给出的全部工况。未声明的温度和通道无法推断。'+
+          (disorder||invalidPlan?'计划或实测档位倒序或重复，按档位展示，暂停评定。':'')})
+      }
+    }
+    return result
+  }
+
+  const metrics={
+    S:['Seebeck','μV/K'],sigma:['电导率','S/m'],sigma_tau:['电导率 / τ','S/(m·s)'],
+    PF:['功率因子','mW/(m·K²)'],mu:['迁移率','cm²/(V·s)'],tau:['弛豫时间','fs'],
+    ke:['开路电子热导','W/(m·K)'],closed:['闭路电子热导','W/(m·K)'],kl:['晶格热导','W/(m·K)'],
+    total:['总热导','W/(m·K)'],zt:['ZT','1'],reported:['原表 ZT','1'],
+    rate:['逐态散射率','s⁻¹'],lifetime:['逐态寿命','fs']
+  }
+  const aliases={
+    S:['S_uVK','S_uV_per_K'],sigma:['sigma_Sm'],sigma_tau:['sigma_over_tau'],
+    mu:['mu_cm2Vs','mu_avg_cm2Vs'],tau:['tau_fs','tau_avg_fs'],ke:['ke_open_WmK','keA_open_WmK','ke_A_open_WmK'],
+    closed:['ke_closed_WmK','keA_closed_WmK'],kl:['kL_WmK'],rate:['rate_s_inv'],reported:['ZT','ZT_max']
+  }
+  const conditions=['material','model','carrier','direction','T','n']
+  const meta={material:'材料',model:'结构与物理模型',carrier:'载流子',direction:'方向',T:'温度',n:'浓度',method:'方法',
+    tau_kind:'τ 定义',kl_method:'κL 来源',scatter:'散射机制',case:'序列',basis:'坐标基准'}
+  const carrierNames=new Map([['n','n'],['electron','n'],['elec','n'],['e','n'],['p','p'],['hole','p'],['h','p']])
+  const carrier=x=>carrierNames.get(String(x||'').toLowerCase())||''
+  const conversions={S_VK:['S',1e6],S_mVK:['S',1e3],tau_ps:['tau',1e3],tau_ns:['tau',1e6],
+    sigma_Scm:['sigma',100],mu_m2Vs:['mu',1e4],rate_ps_inv:['rate',1e12]}
+  const commonValues=[...Object.values(aliases).flat(),...Object.keys(conversions),'mu_xx','mu_yy','mu_zz','mu_xy','mu_xz','mu_yz']
+  const pairedValues={
+    n:{tau_e_fs:'tau_fs',tau_e_ps:'tau_ps',tau_e_ns:'tau_ns',mu_e_cm2Vs:'mu_cm2Vs'},
+    p:{tau_h_fs:'tau_fs',tau_h_ps:'tau_ps',tau_h_ns:'tau_ns',mu_h_cm2Vs:'mu_cm2Vs'}
+  }
+  const pairedKeys=new Set(Object.values(pairedValues).flatMap(fields=>Object.keys(fields)))
+  const recognized=new Set([...commonValues,'n_cm3','n_m3','n_cm-3','n_opt_cm3','tau_kind','kL_method','T_K'])
+  function norm(r,file,i) {
+    const values={},reasons=[]
+    for (const [key,names] of Object.entries(aliases)) {
+      const found=names.filter(k=>r[k]!==undefined&&r[k]!=='').map(k=>number(r[k],k))
+      for(const [col,[kind,factor]] of Object.entries(conversions))
+        if(kind===key&&r[col]!=null&&r[col]!=='')found.push(number(r[col],col)*factor)
+      if (found.some(v=>Math.abs(v-found[0])>Math.abs(found[0])*1e-9)) reasons.push('同一物性有冲突值 '+key)
+      if (found.length) values[key]=found[0]
+    }
+    for(const k of Object.keys(r))if(r[k]&&!recognized.has(k)&&/^(?:S|sigma|T|n|mu|tau|rate|ke|kL)(?:_|$)/.test(k))reasons.push('未知单位或表头 '+k)
+    const T=r.T_K?positive(r.T_K,'T_K'):null
+    // The legacy BoltzTraP column can be signed. Compare every explicit concentration in cm^-3.
+    const densities=['n_cm3','n_cm-3','n_opt_cm3'].filter(k=>r[k]).map(k=>Math.abs(number(r[k],k)))
+    if(r.n_m3)densities.push(positive(r.n_m3,'n_m3')/1e6)
+    const n=densities[0]??null
+    if(densities.some(v=>Math.abs(v-n)>Math.abs(n)*1e-10))reasons.push('浓度列或单位换算冲突')
+    if(r.n_opt_cm3&&number(r.n_opt_cm3)<=0)reasons.push('峰值浓度须为正的浓度幅值')
+    const kind=carrier(r.carrier||r.type)
+    if(r.carrier&&r.type&&carrier(r.type)!==carrier(r.carrier))reasons.push('载流子类型冲突')
+    if(r.source_label&&r.method&&r.source_label!==r.method)reasons.push('方法名称冲突')
+    if(r.status&&r.block_status&&r.status!==r.block_status)reasons.push('收敛状态冲突')
+    if(file.blocked||file.stale)reasons.push(file.blocked||'关联来源已变化')
+    if(r.block_fmt&&!['eig','tensor'].includes(r.block_fmt))reasons.push('EPW 块类型未知')
+    if(r.block_fmt&&(!r.source_label||!r.run_idx||!r.solve_idx||!r.source_line))reasons.push('EPW 缺求解批次或来源行')
+    if(r.block_fmt&&r.block_status!=='converged')reasons.push('EPW 非已确认末块')
+    if(r.block_fmt&&r.tau_avg_fs&&r.tau_kind!=='mobility_inferred')reasons.push('EPW 平均 τ 为迁移率反推值')
+    if(r.block_fmt&&['S','sigma','sigma_tau','ke','closed','kl'].some(k=>finite(values[k])))reasons.push('EPW 原始块与汇总输运量请分表处理')
+    if (r.n_cm3 && number(r.n_cm3)<=0) reasons.push('标准 n_cm3 须为正的浓度幅值')
+    const method=r.method||r.source_label||(r.sigma_over_tau?'BoltzTraP':r.keA_open_WmK?'κe A':'')
+    const status=r.block_status||r.status||'unknown'
+    const dir=r.direction||(r.mu_avg_cm2Vs?'avg':'')
+    if(r.block_fmt&&r.mu_avg_cm2Vs&&dir!=='avg'&&!r.detail_component)reasons.push('平均迁移率不能替代方向分量')
+    const obj={T,n,material:r.material||'',model:r.model||'',method,carrier:kind,direction:dir,
+      basis:r.basis||'',scatter:r.scattering||'',case:r.series||r.trace||file.name,task:file.task,
+      tau_kind:r.tau_kind||'',kl_method:r.kL_method||'',status,join:r.join_id||'',point:r.state_id||'',
+      source:r.evidence||'',file:file.name,row:i+1,refs:file.refs||[],run:file.run,values,reasons,
+      solve:r.block_fmt?[r.run_idx,r.solve_idx,r.block_idx,r.iteration,r.source_line].join(' / '):''}
+    if (r.dim&&r.dim!=='3') reasons.push('维度非三维')
+    if (r.block_fmt && !r.block_status) reasons.push('EPW 缺末轮标志')
+    if (r.block_fmt && r.block_fmt!=='tensor' && /^(xx|yy|zz)$/.test(dir)) reasons.push('EPW 主轴值不可标为晶轴分量')
+    if (r.peak_at_edge==='1') reasons.push('原表峰值位于采样边界')
+    if (Object.keys(values).length===0) reasons.push('没有已识别的单位列')
+    return obj
+  }
+  function mismatches(a,b,fields) {
+    return fields.filter(k=>!a[k]||!b[k]||a[k]!==b[k]).map(k=>meta[k]||k)
+  }
+  function evaluateTransport(obj) {
+    const {values:v,reasons:r}=obj
+    const missing=[...conditions,'method','basis'].filter(k=>!obj[k])
+    if (missing.length) r.push('缺 '+missing.map(k=>meta[k]).join('、'))
+    if (!obj.source) r.push('缺实测依据')
+    if (!['accepted','converged','ok'].includes(obj.status)) r.push('未确认收敛')
+    if(finite(v.rate)&&!obj.point)r.push('散射率缺少逐态标识')
+    if((finite(v.sigma)&&finite(v.S)||finite(v.closed)||finite(v.sigma_tau))&&
+      !/^(?:xx|yy|zz|a|b|c|x|y|z|scalar|isotropic)$/.test(obj.direction))r.push('未明确可独立处理的标量或对角方向')
+    if (['tau','sigma_tau'].some(k=>finite(v[k]))&&!obj.tau_kind) r.push('缺 τ 定义')
+    if (finite(v.kl)&&obj.kl_method!=='CONV') r.push('κL 需注明 CONV')
+    for (const k of ['tau','sigma','sigma_tau','kl','rate','mu']) if (finite(v[k])&&v[k]<=0) r.push(k+' 须为正')
+    if (finite(v.ke)&&v.ke<0) r.push('开路电子热导为负')
+    for (const k of ['closed']) if (finite(v[k])&&v[k]<0) r.push('闭路热导为负')
+    if (finite(v.rate)&&v.rate>0&&obj.point&&!r.length) v.lifetime=1e15/v.rate
+    if (finite(v.sigma_tau)&&v.sigma_tau>0) {
+      if (!['constant','transport','DP'].includes(obj.tau_kind)||!finite(v.tau)) r.push('σ/τ 缺可直接使用的输运 τ')
+      else {
+        const s=v.sigma_tau*v.tau*1e-15
+        if (finite(v.sigma)&&Math.abs(s-v.sigma)>Math.max(1e-10,Math.abs(s)*1e-4)) r.push('σ 与 σ/τ × τ 不符')
+        else if (!r.length) v.sigma=s
+      }
+    }
+    if (finite(v.sigma)&&v.sigma>0&&finite(v.S)) {
+      const pf=(v.S*1e-6)**2*v.sigma
+      if (!r.length) v.PF=pf*1000
+      if (finite(v.closed)&&obj.T) {
+        const open=v.closed-pf*obj.T
+        if (open<0) r.push('开路修正后为负')
+        else if (finite(v.ke)&&Math.abs(open-v.ke)>Math.max(1e-6,Math.abs(open)*1e-4)) r.push('开闭路数值不自洽')
+        else if (!r.length) v.ke=open
+      }
+    }
+    if (!r.length&&finite(v.kl)&&finite(v.ke)) {
+      v.total=v.kl+v.ke
+      if (finite(v.PF)) v.zt=v.PF*1e-3*obj.T/v.total
+    }
+    if (Object.values(v).some(x=>!finite(x))) r.push('运算超出数值范围')
+    if (r.length) {
+      delete v.zt
+      delete v.total
+      delete v.PF
+      delete v.lifetime
+    }
+    return obj
+  }
+  // Mirror the sequence fields in parse_epw_mobility.py. One native CSV represents one log.
+  // Neither the physical order of CSV rows nor a new carrier can revive an older solve.
+  function epwChecks(input) {
+    const failures=new Map()
+    const native=[]
+    const validId=x=>/^[1-9]\d*$/.test(x)&&Number.isSafeInteger(+x)
+    const reject=(i,reason)=>{
+      if(!failures.has(i))failures.set(i,[])
+      failures.get(i).push(reason)
+    }
+    let unordered=false
+    input.forEach((r,i)=>{
+      if(!['block_fmt','block_idx','block_status','solve_idx','run_idx'].some(k=>k in r))return
+      const it=r.iteration||'0'
+      const indices=[r.run_idx,r.solve_idx,r.block_idx,r.source_line]
+      if(!indices.every(validId)||(it!=='0'&&!validId(it))||!carrier(r.carrier))unordered=true
+      const obj={i,r,kind:carrier(r.carrier),run:+r.run_idx,solve:+r.solve_idx,step:+it,
+        block:+r.block_idx,line:+r.source_line,T:number(r.T_K,'EPW T_K')}
+      native.push(obj)
+      if(r.block_fmt!=='tensor')reject(i,'EPW 主值或非张量块仅供诊断')
+      if(r.dim!=='3'||!r.n_cm3||number(r.n_cm3)<=0)reject(i,'EPW 需三维正浓度幅值')
+      if(!/^(?:EPW[-_ ]*)?IBTE$/i.test(r.source_label||'')||!obj.step)reject(i,'缺少明确的 IBTE 迭代或方法不符')
+      if(r.join_id)reject(i,'EPW 原生表不可拼接其他物性')
+      try{
+        const d=['mu_xx','mu_yy','mu_zz'].map(k=>positive(r[k],k))
+        const avg=positive(r.mu_avg_cm2Vs,'mu_avg_cm2Vs')
+        for(const k of ['mu_xy','mu_xz','mu_yz'])number(r[k],k)
+        if(Math.abs(d.reduce((s,v)=>s+v/3,0)-avg)>Math.max(1e-6,avg*1e-4))reject(i,'EPW 对角平均不一致')
+      }catch(e){reject(i,'EPW 张量分量不完整或无效')}
+    })
+    if(!native.length)return failures
+    native.sort((a,b)=>a.line-b.line)
+    const last=native.at(-1)
+    const current=p=>p.run===last.run&&p.solve===last.solve
+    const expected=new Map(),latest=new Map()
+    for(const [i,p] of native.entries()){
+      const prev=native[i-1]
+      if(prev&&(p.line===prev.line||p.block<prev.block||p.run<prev.run||
+        (p.run===prev.run&&(p.solve<prev.solve||(p.solve===prev.solve&&p.step<prev.step)))||
+        (p.block===prev.block&&(p.run!==prev.run||p.solve!==prev.solve||p.kind!==prev.kind||p.step!==prev.step))))unordered=true
+      if(!current(p))continue
+      if(!expected.has(p.kind))expected.set(p.kind,new Set())
+      expected.get(p.kind).add(p.T)
+      if(p.step===last.step)latest.set(p.kind,p.block)
+    }
+    if(unordered){
+      for(const p of native)reject(p.i,'EPW 编号缺失或原始行序、块和求解批次矛盾')
+      return failures
+    }
+    for(const block of group(native,p=>p.block).values()){
+      const first=block[0]
+      if(!current(first)||latest.get(first.kind)!==first.block){
+        for(const p of block)reject(p.i,'EPW 历史块')
+        continue
+      }
+      const incomplete=block.length!==expected.get(first.kind).size||block.some((p,j)=>
+        p.r.block_status!=='converged'||failures.has(p.i)||p.T<=0||(j&&p.T<=block[j-1].T))
+      if(incomplete)for(const p of block)reject(p.i,'EPW 末块未确认或温度、张量不完整')
+    }
+    return failures
+  }
+  function transport(input,file) {
+    const rows=[]
+    const failed=epwChecks(input)
+    input.forEach((r,i)=>{
+      const channels=Object.entries(pairedValues).filter(([,fields])=>Object.keys(fields).some(k=>r[k]))
+      if (channels.length) {
+        check(!r.block_fmt&&!failed.has(i)&&!commonValues.some(k=>r[k]),'第 '+(i+1)+' 条数据混合了分通道 μ、τ 和单套物性，请拆成每个载流子一行')
+        check(['carrier','type'].every(k=>!r[k]||(channels.length===1&&carrier(r[k])===channels[0][0])),
+          '第 '+(i+1)+' 条数据的载流子标签与分通道列矛盾')
+        const meta=Object.fromEntries(Object.entries(r).filter(([k])=>!pairedKeys.has(k)))
+        for (const [ch,fields] of channels) {
+          const values=Object.fromEntries(Object.entries(fields).filter(([k])=>r[k]).map(([k,name])=>[name,r[k]]))
+          rows.push(norm({...meta,...values,carrier:ch},file,i))
+        }
+        return
+      }
+      const row=norm({...r,detail_component:false},file,i)
+      row.reasons.push(...(failed.get(i)||[]))
+      rows.push(row)
+      if (r.block_fmt) {
+        for(const axis of ['xx','yy','zz']) {
+          if (!r['mu_'+axis]) continue
+          const tag=r.block_fmt==='eig'?'主值 '+axis[0]:axis
+          const entry=norm({...r,direction:tag,detail_component:true,mu_avg_cm2Vs:r['mu_'+axis],tau_avg_fs:''},file,i)
+          entry.reasons.push(...row.reasons.filter(reason=>!entry.reasons.includes(reason)))
+          rows.push(entry)
+        }
+      }
+    })
+    const merged=[]
+    for (const members of group(rows,r=>r.join||Symbol()).values()) {
+      if (members.length===1) {merged.push(members[0]); continue}
+      const first=members[0],reason=new Set()
+      const values={}
+      for (const row of members) {
+        const diff=mismatches(first,row,[...conditions,'method','basis','case'])
+        for(const k of ['tau_kind','scatter','kl_method','point']) {
+          if (row[k]&&members.some(o=>o[k]&&o[k]!==row[k])) diff.push(meta[k]||k)
+        }
+        if (diff.length) reason.add('工况不一致或缺失 '+diff.join('、'))
+        if (!row.source||!['ok','accepted','converged'].includes(row.status)||row.reasons.length) reason.add('合并行证据不足')
+        for (const [k,x] of Object.entries(row.values)) {
+          if (k in values && values[k]!==x) reason.add('合并读数冲突 '+k)
+          values[k]=x
+        }
+      }
+      if (reason.size) {
+        for(const row of members){row.reasons.push(...reason);merged.push(row)}
+      } else {
+        const joined={...first,values,source:members.map(r=>r.source).join(' + ')}
+        for (const k of ['tau_kind','scatter','kl_method','point']) joined[k]=members.find(r=>r[k])?.[k]||''
+        merged.push(joined)
+      }
+    }
+    // Duplicate keys must not let an earlier IBTE block or a repeated table win an optimization.
+    const keys=[...conditions,'method','basis','scatter','case','point','tau_kind','kl_method']
+    for(const same of group(merged,r=>JSON.stringify(keys.map(k=>r[k]))).values()) {
+      const candidates=same.filter(r=>['accepted','converged','ok'].includes(r.status)&&!r.reasons.length)
+      if (candidates.length>1) for(const r of candidates) r.reasons.push('同一工况多条记录，请核实来源')
+    }
+    return merged.map(evaluateTransport)
+  }
+  function optima(rows) {
+    const eligible=rows.filter(r=>!r.reasons.length&&finite(r.values.zt))
+    const keys=['task','run','batch','file','case','material','model','carrier','method','direction','basis','tau_kind','kl_method','scatter']
+    return [...group(eligible,r=>JSON.stringify(keys.map(k=>r[k]))).values()].map(data=>{
+      const best=data.reduce((a,b)=>b.values.zt>a.values.zt?b:a)
+      const temperatures=new Set(data.filter(r=>r.n===best.n).map(r=>r.T)),densities=data.filter(r=>r.T===best.T).map(r=>r.n)
+      const boundary=a=>a.length<3||!a.some(n=>n<0)||!a.some(n=>n>0)
+      return {best, count:data.length, tBoundary:boundary([...temperatures].map(t=>t-best.T)),
+        nBoundary:boundary(densities.map(n=>n-best.n))}
+    })
+  }
+
+  function fit(x,y,order) {
+    // Scaled least squares on a line or parabola. Report residuals in the input y unit.
+    check(x.length===y.length&&x.length>=order+2&&new Set(x).size>=order+2,'有效档位不足')
+    const scale=Math.max(...x.map(Math.abs))
+    check(scale>0 && [1,2].includes(order),'拟合范围无效')
+    const u=x.map(a=>a/scale),n=order+1
+    const sum=xs=>xs.reduce((a,b)=>a+b,0)
+    const array=fn=>Array.from({length:n},(_,i)=>fn(i))
+    const a=array(i=>[...array(j=>sum(u.map(v=>v**(i+j)))),sum(u.map((v,k)=>v**i*y[k]))])
+    for(let i=0;i<n;i++){
+      let p=i
+      for(let j=i+1;j<n;j++) if(Math.abs(a[j][i])>Math.abs(a[p][i])) p=j
+      ;[a[i],a[p]]=[a[p],a[i]]
+      check(Math.abs(a[i][i])>1e-12,'拟合病态，扩大采样范围')
+      const d=a[i][i]
+      a[i]=a[i].map(v=>v/d)
+      for(let j=0;j<n;j++) if(j!==i){
+        const ratio=a[j][i]
+        a[j]=a[j].map((v,k)=>v-ratio*a[i][k])
+      }
+    }
+    const coeff=array(i=>a[i][n]/scale**i)
+    const fitted=x.map(v=>sum(coeff.map((c,i)=>c*v**i)))
+    const mean=sum(y)/y.length
+    const sse=sum(y.map((v,i)=>(v-fitted[i])**2)),sst=sum(y.map(v=>(v-mean)**2))
+    check([...coeff,...fitted,sse,sst].every(finite),'拟合结果非有限')
+    return {coeff,fitted,r2:sst>0?1-sse/sst:null,rmse:Math.sqrt(sse/y.length)}
+  }
+  function fitSeries(input,file) {
+    const result=[]
+    const mass='k_invA' in input[0]
+    for(const rows of group(input,r=>JSON.stringify([r.material,r.model,r.series,r.direction,r.carrier,r.band,r.T_K])).values()){
+      const r=rows[0],xkey=mass?'k_invA':'strain'
+      check(rows.length<=5000&&r.model&&r.direction&&r.series&&r.material&&carrier(r.carrier),'拟合需要材料、模型、方向、序列和载流子')
+      check(rows.every(x=>x.evidence&&['ok','accepted','converged'].includes(x.status)),'拟合数据缺少来源或状态')
+      const sorted=[...rows].sort((a,b)=>number(a[xkey])-number(b[xkey]))
+      const x=sorted.map(v=>number(v[xkey]))
+      check(x[0]<0&&x.at(-1)>0&&x.includes(0)&&new Set(x).size===x.length,'拟合须提供零点及两侧不重复采样')
+      const y=sorted.map(v=>number(v[mass?'energy_eV':'edge_eV']))
+      const data=fit(x,y,mass?2:1), outputs={},notes=[]
+      const plots=[{title:mass?'能带曲率':'带边形变势',x,y,fit:data,xlabel:mass?'k − k₀ (Å⁻¹)':'应变 (1)',ylabel:'能量 (eV)'}]
+      if (mass) {
+        check(r.band,'须提供同一条追踪能带的带号')
+        const a=data.coeff[2]
+        check(Math.abs(a)>1e-12&&Math.sign(a)===(carrier(r.carrier)==='p'?-1:1),'曲率接近零或与载流子不符')
+        const center=-data.coeff[1]/(2*a)
+        check(center>x[0]&&center<x.at(-1),'拟合极值落在窗口外')
+        outputs['m* / m₀']=3.80998/Math.abs(a)
+        outputs['极值偏移 (Å⁻¹)']=center
+        notes.push('局部单带抛物线近似，核对简并、拟合窗口及能带追踪。')
+      } else {
+        check(x.every(z=>Math.abs(z)<1),'应变需要无量纲小数')
+        outputs['E₁ (eV)']=data.coeff[1]
+        const mean=x.reduce((a,b)=>a+b,0)/x.length
+        const ss=x.reduce((a,b)=>a+(b-mean)**2,0)
+        outputs['斜率标准误 (eV)']=data.rmse*Math.sqrt(x.length/(x.length-2)/ss)
+        if(rows.some(o=>o.total_eV)){
+          const volume=positive(r.volume_A3,'volume_A3')
+          check(rows.every(z=>number(z.volume_A3)===volume),'参考体积不一致')
+          const total=sorted.map(v=>number(v.total_eV)),elastic=fit(x,total,2)
+          const C=2*elastic.coeff[2]/volume*160.2176634
+          check(C>0,'应变能量曲率非正，暂停 DP 估算')
+          outputs['C (GPa)']=C
+          plots.push({title:'应变能',x,y:total,fit:elastic,xlabel:'应变 (1)',ylabel:'总能量 (eV)'})
+          if(r.mstar_m0&&r.T_K){
+            const m=positive(r.mstar_m0,'mstar_m0'),T=positive(r.T_K,'T_K')
+            check(rows.every(z=>number(z.mstar_m0)===m)&&Math.abs(data.coeff[1])>1e-12,'质量不一致或形变势接近零')
+            const mu=3.17501303e-4*C*1e9/(data.coeff[1]**2*m**2.5*T**1.5)
+            outputs['μ ('+T+' K, cm²/Vs)']=mu
+            outputs['τ (fs)']=mu*1e-4*m*9.1093837015e-31/1.602176634e-19*1e15
+          }
+        }
+        notes.push('3D 单方向、统一能量参考和相同原胞。C 需单轴应变边界。μ 按 Xi 式 22 标量近似，不能代表多谷或全散射输运。')
+      }
+      check(Object.values(outputs).every(finite),'拟合导出量无效')
+      result.push({name:[r.material,r.series,r.direction,r.carrier].join(' · '),task:file.task,run:file.run,refs:file.refs,plots,outputs,notes,
+        evidence:sorted.map(r=>r.evidence)})
+    }
+    return result
+  }
+  return {csv,number,group,delta,scalar,assess,scans,transport,optima,metrics,mismatches,conditions,fit,fitSeries}
+})()
+if (typeof module!=='undefined') module.exports=Physics
+
+/* QE XML DISPLACEMENT and matdyn flvec are physical displacement patterns. */
+const Crystal=(()=>{
+  const add=(a,b)=>a.map((v,i)=>v+b[i])
+  const sub=(a,b)=>a.map((v,i)=>v-b[i])
+  const mul=(a,x)=>a.map(v=>v*x)
+  const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0)
+  const norm=a=>Math.hypot(...a)
+  const cellVector=(cell,n)=>cell.reduce((a,b,i)=>add(a,mul(b,n[i])),[0,0,0])
+  const atomSq=(u,i)=>dot(u.slice(6*i,6*i+6),u.slice(6*i,6*i+6))
+  function weights(s,u){
+    const atoms=s.labels.map((name,i)=>{
+      const d=atomSq(u,i)
+      return {name,d,m:d*s.masses[i]}
+    })
+    const groups=[...Physics.group(atoms,r=>r.name)].map(([name,rows])=>({name,count:rows.length,
+      d:rows.reduce((v,r)=>v+r.d,0),m:rows.reduce((v,r)=>v+r.m,0)}))
+    for(const k of ['d','m']){
+      const total=groups.reduce((v,r)=>v+r[k],0)
+      if(!(total>0))throw Error('无有效位移')
+      for(const a of [...atoms,...groups])a[k]*=100/total
+    }
+    return {atoms,groups}
+  }
+  function combine(s,modes,index,second,angle=0,phase=0){
+    const a=modes[index],b=modes[second]
+    if(second==null||second===index)return a.u
+    if(!b||Math.abs(a.f-b.f)>1e-4||Math.sign(a.f)!==Math.sign(b.f))throw Error('只开放同符号且相差不超过 0.0001 THz 的模式试混')
+    const normalize=u=>{
+      const m2=s.masses.reduce((v,x,i)=>v+x*atomSq(u,i),0)
+      return mul(u,1/Math.sqrt(m2))
+    }
+    const x=normalize(a.u),y=normalize(b.u)
+    const u=x.map((v,i)=>v*Math.cos(angle)+(y[i]*Math.cos(phase)+(i%2?y[i-1]:-y[i+1])*Math.sin(phase))*Math.sin(angle))
+    const length=norm(u)
+    if(!(length>1e-9))throw Error('振型相消，请改用另一组系数')
+    return mul(u,1/length)
+  }
+  function period(q){
+    return q.map(v=>{
+      for(let i=1;i<=48;i++)if(Math.abs(i*v-Math.round(i*v))<1e-6)return i
+      return null
+    })
+  }
+  function scene(s,u,q,rep){
+    const count=rep.reduce((a,b)=>a*b,1)*s.labels.length
+    if(rep.length!==3||!rep.every(x=>Number.isInteger(x)&&x>=1)||count>1728)throw Error('超胞最多显示 1728 个原子')
+    const atoms=[],bounds=[],cell=s.cell.map((r,i)=>mul(r,rep[i]))
+    const scale=Math.max(...s.labels.map((_,i)=>Math.sqrt(atomSq(u,i))))
+    if(!(scale>0))throw Error('振动幅值无效')
+    for(let x=0;x<rep[0];x++)for(let y=0;y<rep[1];y++)for(let z=0;z<rep[2];z++){
+      const R=[x,y,z],t=cellVector(s.cell,R),offset=2*Math.PI*dot(q,R)
+      for(const [i,name] of s.labels.entries()){
+        const re=[0,2,4].map(k=>u[6*i+k]/scale),im=[1,3,5].map(k=>u[6*i+k]/scale)
+        atoms.push({name,i,R,offset,xyz:add(s.xyz[i],t),re,im})
+      }
+    }
+    for(let b=0;b<8;b++)bounds.push(cellVector(cell,[1&b,(b>>1)&1,(b>>2)&1]))
+    const center=mul(bounds[7],.5),radius=Math.max(...[...bounds,...atoms.map(a=>a.xyz)].map(v=>norm(sub(v,center))))
+    return {atoms,bounds,cell,center,radius,rep,q}
+  }
+  function disp(atom,phase,amp){
+    const phi=atom.offset+phase
+    return atom.re.map((r,k)=>amp*(r*Math.cos(phi)-atom.im[k]*Math.sin(phi)))
+  }
+  function xyz(model,phase,amp,remark=''){
+    if(model.rep.some((n,i)=>Math.abs(n*model.q[i]-Math.round(n*model.q[i]))>1e-6))throw Error('当前超胞与 q 不相容，先切换相容超胞')
+    if(!Number.isFinite(amp)||Math.abs(amp)>.8||!Number.isFinite(phase))throw Error('候选位移参数无效')
+    const coords=model.atoms.map(a=>disp(a,phase,amp))
+    if(!coords.some(u=>norm(u)>1e-8))throw Error('当前相位位移为零，调整相位后再导出')
+    if(model.atoms.some(a=>!/^[A-Z][a-z]?$/.test(a.name)))throw Error('物种含自定义标签，请先核对元素')
+    const fmt=v=>v.map(n=>n.toFixed(10)).join(' ')
+    const info='Lattice="'+fmt(model.cell.flat())+'" Properties=species:S:1:pos:R:3 pbc="T T T" diagnostic=T q="'+fmt(model.q)+'" phase_rad='+phase.toFixed(8)+' amp_A='+amp+' '+remark
+    return [model.atoms.length,info,...model.atoms.map((a,i)=>a.name+' '+fmt(add(a.xyz,coords[i])))].join('\n')+'\n'
+  }
+  return {add,sub,mul,dot,norm,cellVector,weights,combine,period,scene,disp,xyz}
+})()
+if(typeof module!=='undefined')module.exports.Crystal=Crystal
+
+'use strict'
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
+const DB=JSON.parse($('#data').textContent)
+$('#data').remove()
+const icons={
+ home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ runs:'M4 4h16v16H4z M4 9h16 M9 9v11 M12 13h5 M12 16h5',
+ diff:'M4 5h12l-3-3 M16 5l-3 3 M20 19H8l3 3 M8 19l3-3 M5 11v8 M19 5v8',
+ chart:'M3 3v18h18 M6 15l4-5 4 3 6-9',
+ wave:'M2 12h4l3-9 5 18 3-9h5',
+ atom:'M21 8c0 4-10 11-15 11S2 13 7 8s14-7 14 0z M3 8c0 4 10 11 15 11s4-6-1-11S3 1 3 8z M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
+ folder:'M3 5h6l2 2h10v13H3z M3 11h18',
+ stack:'M12 3 2 8l10 5 10-5z M2 12l10 5 10-5 M2 16l10 5 10-5',
+ cpu:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3',
+ arrow:'M5 12h14 M13 6l6 6-6 6',right:'m9 6 6 6-6 6',open:'M14 3h7v7 M21 3 10 14 M9 5H4v15h15v-5',
+ cross:'m6 6 12 12 M6 18 18 6',copy:'M8 8h12v13H8z M4 16V3h12',
+ upload:'M4 15v5h16v-5 M12 16V3 M7 8l5-5 5 5',down:'M4 15v5h16v-5 M12 3v13 M7 11l5 5 5-5',
+ info:'M12 16v-4 M12 8h.01 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+ alert:'M12 3 2 20h20z M12 9v4 M12 16h.01',clock:'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',menu:'M3 6h18 M3 12h18 M3 18h18',
+ pause:'M8 5v14 M16 5v14',play:'M6 4v16l14-8z',reset:'M4 11a8 8 0 1 1 2 6 M4 4v7h7',
+ check:'m4 12 5 5 11-11',pin:'M5 10a7 7 0 1 1 14 0q0 4-7 11Q5 14 5 10 M10 10a2 2 0 1 1 4 0 2 2 0 0 1-4 0',
+ graph:'M2 17h5v5H2z M17 17h5v5h-5z M9 2h6v5H9z M12 7v5 M4.5 17v-5h15v5',
+ monitor:'M3 4h18v13H3z M12 17v4 M7 21h10 M6 11h3l2-4 3 7 2-3h2'
+}
+const icon=(name,size=17)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(icons[name]||icons.info)+'"/></svg>'
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))
+const short=(s,n=46)=>String(s??'').length>n?String(s).slice(0,n-1)+'…':String(s??'')
+const fmt=(n,p=5)=>!Number.isFinite(n)?'—':Number(n.toPrecision(p)).toString()
+const time=s=>!s?'未知':s.slice(5,16).replace('T',' ')
+const count=n=>Number(n).toLocaleString('zh-CN')
+const bytes=n=>n>=1073741824?fmt(n/1073741824,4)+' GiB':n>=1048576?fmt(n/1048576,4)+' MiB':n>=1024?fmt(n/1024,3)+' KiB':n+' B'
+const tag=(s,t='')=>'<span class="tag '+t+'">'+esc(s)+'</span>'
+const muted=s=>'<span class="muted">'+esc(s)+'</span>'
+const btn=(title,act,id='',cls='',ico='')=>'<button type="button" class="btn '+cls+'" data-act="'+act+'" data-id="'+esc(id)+'">'+(ico?icon(ico):'')+esc(title)+'</button>'
+const opts=(list,selected)=>list.map(([k,v])=>'<option value="'+esc(k)+'"'+(String(k)===String(selected)?' selected':'')+'>'+esc(v)+'</option>').join('')
+const select=(id,items,selected,label='',cls='')=>'<label class="control '+cls+'">'+(label?'<span>'+esc(label)+'</span>':'')+'<select aria-label="'+esc(label||id)+'" id="'+id+'">'+opts(items,selected)+'</select></label>'
+const tip=(s,warn=false)=>'<div class="tip'+(warn?' caution':'')+'">'+icon(warn?'alert':'info')+'<span>'+esc(s)+'</span></div>'
+const empty=(title,msg='',buttons='')=>'<section class="empty">'+icon('stack',34)+'<h3>'+esc(title)+'</h3><p>'+esc(msg)+'</p>'+buttons+'</section>'
+const panel=(title,body,right='',cls='')=>'<section class="panel '+cls+'"><div class="panel-title"><h3>'+esc(title)+'</h3>'+right+'</div>'+body+'</section>'
+const table=(heads,rows,cls='')=>'<div class="grid-scroll '+cls+'"><table><thead><tr>'+heads.map(v=>'<th>'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+(v??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const tabbar=(id,items,current)=>'<div class="tabs">'+items.map(([value,name])=>btn(name,id,value,String(current)===String(value)?'active':'')).join('')+'</div>'
+const flow=(...parts)=>'<div class="flow">'+parts.join('')+'</div>'
+const metric=(name,value,note,ico='stack')=>'<div class="metric"><div>'+icon(ico,16)+esc(name)+'</div><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></div>'
+const metrics=(...items)=>'<div class="metrics">'+items.join('')+'</div>'
+const actions={}, views={}, state={page:'home',task:'',tables:[],fits:[],logs:[],demo:false}
+const routes=[
+ ['home','项目总览','home'],['runs','计算记录','runs'],['diff','参数对比','diff'],['monitor','作业监控','monitor'],
+ ['modes','声子振动','atom'],['charts','科研图谱','chart'],['scans','收敛分析','wave'],['transport','输运分析','stack'],
+ ['cost','资源与故障','cpu'],['sources','证据索引','folder']
+]
+const scope=r=>!state.task||!r.task||r.task===state.task
+const tasks=()=>DB.tasks.filter(t=>!state.task||t.key===state.task)
+const taskOf=k=>DB.tasks.find(t=>t.key===k)
+const nameOf=k=>taskOf(k)?.name||(DB.publicDemo?'合成演示':'本地导入')
+const shortRun=r=>r?.key.replace(/^steps\//,'').replace('/try-',' · #')||'未关联'
+const getRuns=()=>tasks().flatMap(t=>t.runs)
+const getJobs=()=>tasks().flatMap(t=>t.jobs.map(j=>({...j,task:t.key})))
+const fileName=i=>DB.files[i]?.path.split('/').pop()||'未定位'
+const bind=(id,event,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener(event,e=>fn(e.target.value,e))}
+function toast(text) {
+  $('#toast').textContent=text;$('#toast').classList.add('on')
+  clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('on'),3800)
+}
+function show(title,html){
+  $('#dialog-body').innerHTML='<div class="modal-top"><h2>'+esc(title)+'</h2><button aria-label="关闭" data-act="close">'+icon('cross',22)+'</button></div><div class="modal-content">'+html+'</div>'
+  if (!$('#dialog').open) $('#dialog').showModal()
+  $('#dialog').scrollTop=0
+}
+function closeDialog(){ $('#dialog').close() }
+function download(name,data,type='text/plain;charset=utf-8'){
+  const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}))
+  const a=document.createElement('a')
+  a.href=url;a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');document.body.append(a)
+  a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+const exportJSON=(name,obj)=>download(name+'.json',JSON.stringify(obj,null,2),'application/json')
+function exportCSV(name,rows){
+  const cell=x=>{
+    let s=String(x??'')
+    if(typeof x==='string'&&/^\s*[=+@-]/.test(s))s="'"+s
+    return '"'+s.replaceAll('"','""')+'"'
+  }
+  download(name+'.csv','\uFEFF'+rows.map(row=>row.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')
+}
+function localURI(i) {
+  const root=DB.roots.filter(r=>r.from<=i).at(-1)
+  return root?root.uri+DB.files[i].path.split('/').map(encodeURIComponent).join('/'):''
+}
+function source(i,label='',cls='link'){
+  if(i==null||!DB.files[i])return muted('未定位')
+  return btn(label||fileName(i),'source',i,cls)
+}
+const runBtn=(r,label='',cls='link')=>r?btn(label||shortRun(r),'run',r.index,cls):muted('未关联')
+function refs(ids){
+  return '<div class="pills">'+[...new Set((ids||[]).filter(i=>i!=null))].map(i=>source(i,'','chip')).join('')+'</div>'
+}
+function provenance(task,run,ids) {
+  const r=taskOf(task)?.runs.find(x=>x.key===run)
+  return {version:DB.format,build:DB.build,created:DB.created,task,run,
+    scientific_release:false,stale:!!r?.stale,analysis_block:r?.analysis_block,parameters:r?.params,links:r?.links,
+    sources:[...new Set([...(ids||[]),...(r?.refs||[])])].filter(i=>i!=null).map(i=>DB.files[i]),
+    manifests:r?.checks?.map(c=>({path:c.path,expected:c.sha256,check:c.check,actual:DB.files[c.source]?.sha256}))}
+}
+function lineage(item){
+  const r=taskOf(item.task)?.runs.find(x=>x.key===item.run)
+  return (r?.analysis_block?tip(r.analysis_block+'，图表仅供回查。',true):'')+
+    '<div class="lineage">'+icon('graph')+muted(nameOf(item.task))+(r?runBtn(r):'')+refs(item.refs)+'</div>'
+}
+function defaultIndex(list,id){
+  const indices=list.map((x,i)=>scope(x)?i:-1).filter(i=>i>=0)
+  return indices.includes(id)?id:indices[0]
+}
+function header(title,sub,tools='') {
+  return '<div class="page-title"><div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div>'+tools+'</div>'
+}
+function renderNav(){
+  const group=i=>({0:'工作空间',4:'数据分析',8:'追踪与核查'})[i]
+  $('#rail').innerHTML='<div class="brand"><div class="logo">'+icon('atom',30)+'</div><div>热电研究台<small>THERMO LAB</small></div></div>'+
+    '<nav>'+routes.map(([key,title,ico],i)=>(group(i)?'<h6>'+group(i)+'</h6>':'')+
+    '<button data-act="go" data-id="'+key+'" class="'+(key===state.page?'chosen':'')+'">'+icon(ico,19)+title+'</button>').join('')+
+    '</nav><div class="rail-footer"><b><i class="dot"></i> 本地离线</b><span>只读快照 · 无站点连接</span></div>'
+  $('#topbar').innerHTML='<button aria-label="导航" id="nav-open" data-act="menu">'+icon('menu',20)+'</button>'+
+    select('scope',[['','全部任务'],...DB.tasks.map(t=>[t.key,t.material+' / '+t.name])],state.task,'','scope')+
+    '<span class="crumb">'+icon('right',13)+routes.find(r=>r[0]===state.page)[1]+'</span>'+
+    '<span class="spacer"></span><span class="timestamp" title="网页生成时间">'+icon('clock',15)+esc(time(DB.created))+' 快照</span>'+
+    btn('使用说明','help','','quiet','info')+btn('导入数据','import','','primary','upload')
+  bind('scope','change',v=>{
+    state.task=v;state.a=state.b=state.modeIndex=state.q=state.branch=state.filterRun=state.chart=undefined
+    Object.assign(motion,{secondary:null,selected:[],rep:[1,1,1],compare:null})
+    state.pageNo=0
+    render()
+  })
+}
+let disposePage
+function render(){
+  disposePage?.();disposePage=null
+  rendered.clear()
+  document.body.classList.remove('menu-on')
+  if(!Object.hasOwn(views,state.page))state.page='home'
+  renderNav()
+  try{ views[state.page]() }
+  catch(err){ console.error(err); $('#content').innerHTML=empty('当前数据无法展示',err.message,btn('返回总览','go','home')) }
+}
+function go(page){
+  closeDialog()
+  const changed=state.page!==page
+  state.page=page
+  if(location.hash.slice(1)!==page)history.replaceState(null,'','#'+page)
+  render()
+  if(changed) window.scrollTo(0,0)
+}
+Object.assign(actions,{go,close:closeDialog,menu(){document.body.classList.toggle('menu-on')},
+  async copy(id){
+    try{await navigator.clipboard.writeText(decodeURIComponent(localURI(+id)).replace(/^file:\/\/\//,''));toast('路径已复制')}
+    catch{toast('浏览器未允许复制，可选中路径手动复制')}
+  },
+  help(){
+    show('工作台使用说明','<h3>本地快照</h3><p>用 --root 或 --data 显式指定并重新读取本机资料。刷新浏览器仍显示本次快照。只读科研文件，不同步队列，不登记、提交或修改原始计算。</p>'+
+      '<h3>从一次尝试开始</h3><p>在“计算记录”中打开 RUN、参数、来源清单与关联记录。选择两次尝试对比参数卡、输入与回显。点击图下来源可以核对原始文件。</p>'+
+      '<h3>分析与导出</h3><p>在“声子振动”中拖动旋转、滚轮缩放，选 q 点和模式。科研图谱支持 SVG、PNG 和带来源的 JSON。数据导入仅保留在本页内存，可下载模板。关闭页面即清除临时导入。</p>'+
+      '<h3>使用边界</h3><p>读数、阈值筛查和故障关键词均用于诊断。独立复核与科学验收查原记录。快照含本地路径与科研数据，请留在本机。</p>'+
+      '<p>构建摘要 <code>'+esc(DB.build)+'</code></p>'+btn('查看读取提示（'+DB.issues.length+'）','issues'))
+  },
+  issues(){show('读取提示',DB.issues.length?table(['相对路径','原因'],DB.issues.map(x=>[esc(x.path),esc(x.reason)])):tip('本次未记录格式警告。文件缺失和来源未定位请另查各尝试的清单。'))}
+})
+function startLab(){
+  DB.runs=DB.tasks.flatMap(t=>t.runs.map(r=>Object.assign(r,{task:t.key})))
+  DB.runs.forEach((r,i)=>r.index=i)
+  DB.modes.forEach(m=>{if(m.copyOf!==undefined)m.points.forEach((p,i)=>p.modes=DB.modes[m.copyOf].points[i].modes)})
+  DB.tables.forEach(f=>{try{loadTabular({...f,refs:[f.source]})}catch(e){DB.issues.push({path:f.name,reason:e.message})}})
+  document.addEventListener('click',event=>{
+    const el=event.target.closest('[data-act]')
+    if(!el) return
+    const handler=actions[el.dataset.act]
+    if(handler)Promise.resolve().then(()=>handler(el.dataset.id,el,event)).catch(e=>toast(e.message||'当前操作未完成'))
+  })
+  $('#dialog').addEventListener('click',e=>{if(e.target===$('#dialog'))closeDialog()})
+  window.addEventListener('hashchange',()=>go(location.hash.slice(1)||'home'))
+  $('#files').addEventListener('change',importFiles)
+  if(Object.hasOwn(views,location.hash.slice(1)))state.page=location.hash.slice(1)
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#rail,#nav-open'))document.body.classList.remove('menu-on')})
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('menu-on')})
+  render()
+}
+
+/* Imported tables live in this browser tab. No persistence, server, or automatic upload. */
+const examples={
+ transport:['输运与 ZT','material,model,series,T_K,carrier,direction,basis,n_cm3,method,scattering,tau_kind,kL_method,S_uVK,sigma_Sm,sigma_over_tau,tau_fs,mu_cm2Vs,ke_open_WmK,ke_closed_WmK,kL_WmK,status,evidence,join_id'],
+ scans:['参数收敛','scan,axis,level,planned,metric,unit,value,T_K,carrier,method,n_cm3,direction,model,nk1,nq1,degaussw_eV,fsthick_eV,status,evidence,cost_core_h'],
+ strain:['应变与形变势','material,model,series,direction,carrier,T_K,strain,edge_eV,total_eV,volume_A3,mstar_m0,status,evidence'],
+ mass:['有效质量','material,model,series,direction,carrier,band,k_invA,energy_eV,status,evidence'],
+ valleys:['能谷简并','material,model,series,carrier,valley,k1,k2,k3,energy_eV,multiplicity,status,evidence'],
+ mechanisms:['散射分解','material,model,series,T_K,carrier,direction,basis,n_cm3,method,state_id,scattering,rate_s_inv,status,evidence'],
+ plot:['自定义曲线','plot,x_label,x_unit,x,series,y_label,y_unit,y,break_before,tick,evidence']
+}
+Object.assign(state,{valleys:[],batches:[],scanInput:[],batchNo:0})
+function sample(name){
+  const rows=[],add=values=>rows.push(values)
+  if(name==='transport'){
+    for(const t of [300,500,700])for(const n of ['1e18','1e19','1e20']){
+      const m=Number(n)/1e19,d=Math.log10(m),a=(t-500)/200
+      for(const axis of ['xx','yy','zz']){
+        const k=axis==='xx'?1:axis==='yy'?.93:1.09
+        add(['示例晶体','m1','A',t,'n',axis,'cart',n,'EPW-IBTE','e-ph','transport','CONV',
+          -200+30*d,1e5*k*(1+.24*d)/(1+.2*a*a+.35*d*d),'',12,142*k,.8+.5*d+.4*a, '',1.2,'ok','demo-'+t+axis+n,''])
+      }
+      for(const method of ['DP','EPW-SERTA'])add(['示例晶体','m1','A',t,'n','xx','cart',n,method,method==='DP'?'acoustic':'e-ph','transport','','','','','',method==='DP'?198:116,'','','','ok','demo-'+method+t+n,''])
+    }
+  }else if(name==='scans'){
+    for(const t of [300,600])for(const ch of ['n','p'])for(const [i,x] of [12,18,24,30].entries()){
+      const base=(ch==='n'?180:220)*300/t
+      add(['演示网格','nkf',x,'12|18|24|30','mu','cm²/(V·s)',base*[.92,.993,.998,1][i],t,ch,'IBTE','1e19','xx','m1',6,3,.01,.3,'ok','demo-'+t+ch+x,[100,260,550,1030][i]])
+    }
+  }else if(name==='strain'||name==='mass'){
+    for(const i of [-2,-1,0,1,2]){
+      const x=.005*i
+      add(['示例晶体','m1','A','xx','n',...(name==='mass'?[7,2*x,1.05+7.61996*(2*x)**2]:[300,x,1.05+4.8*x, -40+52*x*x,200,.5]),'ok','demo-'+i])
+    }
+  }else if(name==='valleys'){
+    add(['示例晶体','m1','A','n','Γ',0,0,0,1.05,1,'ok','demo-G'])
+    add(['示例晶体','m1','A','n','X',0,.5,0,1.069,3,'ok','demo-X'])
+  }else if(name==='mechanisms'){
+    for(const mech of ['acoustic','optical'])for(const T of [300,500,700])
+      add(['示例晶体','m1','A',T,'n','xx','cart','1e19','EPW','k1-band7',mech,1e13*T/300*(mech==='acoustic'?1:3),'ok','demo-'+mech+T])
+  }else for(let i=-20;i<=20;i++)add(['演示 DOS','E − Fermi','eV',i*.1,'total','DOS','states/eV',Math.sin(i/5)**2,0,'','demo'])
+  return [examples[name][1].split(','),...rows]
+}
+function valleySets(rows,file){
+  const cols=['material','model','series','carrier']
+  return [...Physics.group(rows,r=>JSON.stringify(cols.map(k=>r[k]))).values()].map(data=>{
+    const first=data[0],type=first.carrier
+    if(!cols.every(k=>first[k])||!['n','p'].includes(type))throw Error('能谷需要材料、模型、序列、n/p 通道')
+    const ids=new Set(),points=new Set()
+    const entries=data.map(r=>{
+      const g=Physics.number(r.multiplicity),k=[r.k1,r.k2,r.k3].map(x=>Physics.number(x))
+      const code=k.map(x=>Math.round(x*1e7)%1e7).map(x=>x<0?x+1e7:x).join(',')
+      if(!r.valley||ids.has(r.valley)||!Number.isSafeInteger(g)||g<1||points.has(code))throw Error('能谷名称、等价点重数或周期坐标有误')
+      if(!r.evidence||!['accepted','ok','converged'].includes(r.status))throw Error('能谷需要来源和状态')
+      ids.add(r.valley);points.add(code)
+      return {id:r.valley,k,energy:Physics.number(r.energy_eV),g,source:r.evidence}
+    })
+    const edge=spanOf(entries.map(r=>r.energy))[type==='n'?0:1]
+    return {name:cols.map(k=>first[k]).join(' / '),entries:entries.map(r=>({...r,delta:Math.abs(r.energy-edge)*1000})),refs:file.refs,task:file.task,run:file.run}
+  })
+}
+function genericPlots(rows,file){
+  return [...Physics.group(rows,r=>r.plot).values()].map(rs=>{
+    const a=rs[0],keys=['plot','x_label','x_unit','y_label','y_unit']
+    if(keys.some(k=>!a[k]||rs.some(r=>r[k]!==a[k]))||rs.some(r=>!r.series||!r.evidence))throw Error('缺少单位、标签、来源，或同图单位不一致')
+    const grouped=[...Physics.group(rs,r=>r.series)],base=grouped[0][1],x=base.map(r=>Physics.number(r.x))
+    if(x.length<2||x.some((n,i)=>i&&n<x[i-1])||x[0]===x.at(-1))throw Error('横轴至少两点，按顺序排列')
+    const series=grouped.map(([name,vs])=>{
+      if(vs.length!==base.length||vs.some((r,i)=>Physics.number(r.x)!==x[i]||r.break_before!==base[i].break_before||r.tick!==base[i].tick))throw Error('同图各序列的点与标签须对应')
+      return {name,y:vs.map(r=>Physics.number(r.y))}
+    })
+    if(base.some((r,i)=>!['','0','1'].includes(r.break_before||'')||!i&&r.break_before==='1'))throw Error('断点标记须为 0 / 1，首点不可断开')
+    return {title:a.plot,kind:'import',x,series,xlabel:a.x_label+' ('+a.x_unit+')',ylabel:a.y_label+' ('+a.y_unit+')',
+      refs:file.refs,task:file.task,run:file.run,breaks:base.flatMap((r,i)=>r.break_before==='1'?[i]:[]),
+      ticks:base.flatMap((r,i)=>r.tick?[[i,r.tick]]:[]),evidence:uniq(rs.map(r=>r.evidence)),note:'自定义坐标与单位，按表格原值展示。'}
+  })
+}
+function loadTabular(file){
+  const demo=!!file.demo,batch=++state.batchNo
+  const src=taskOf(file.task)?.runs.find(r=>r.key===file.run)
+  file.blocked=src?.stale?'关联来源已变化':src?.analysis_block
+  const pack=data=>data.map(obj=>({...obj,demo,batch,file:file.name,manual:!!file.manual}))
+  let target,items,page
+  if(/\.json$/i.test(file.name)){
+    const r=JSON.parse(file.body)
+    if(!r.qe||typeof r.qe.stage!=='string'||typeof r.message!=='string'||!Number.isFinite(Date.parse(r.checked_at))||r.source!=='local-log'||r.scientific_release!==false)throw Error('仅接收监控插件 inspect.js 输出的本地日志 JSON')
+    target=state.logs;items=[{stage:r.qe.stage,checked:r.checked_at,action:r.action,message:r.message.slice(0,600),tail:!!r.truncated,
+      errors:Array.isArray(r.qe.errors)?r.qe.errors.filter(Number.isFinite).slice(-8):[],kappa:Array.isArray(r.qe.kappa_samples)?r.qe.kappa_samples.filter(Number.isFinite).slice(-8):[],refs:file.refs}]
+    page='monitor'
+  }else{
+    const rows=Physics.csv(file.body),r=rows[0]
+    if(file.blocked&&('valley' in r||'strain' in r||'k_invA' in r))throw Error(file.blocked+'，暂停能谷统计和拟合，请核查原件')
+    if('scan' in r){
+      const groupKey=JSON.stringify([file.task,file.run,demo,!!file.manual,Object.keys(r).sort()])
+      const batches=state.scanInput.filter(g=>g.key===groupKey)
+      const combined=[...batches.flatMap(g=>g.rows),...rows]
+      const refs=uniq([...batches.flatMap(g=>g.refs),...file.refs])
+      items=Physics.scans(combined,{...file,refs})
+      for(const s of items){
+        s.groupKey=groupKey;s.refs=refs
+        if(file.blocked){s.partial=true;s.scope+=' '+file.blocked+'，仅作诊断。'}
+      }
+      state.scanInput.push({key:groupKey,rows,refs:file.refs})
+      DB.scans=DB.scans.filter(s=>s.groupKey!==groupKey)
+      target=DB.scans;page='scans'
+    }else if('valley' in r){target=state.valleys;items=valleySets(rows,file);page='transport'}
+    else if('plot' in r){target=DB.charts;items=genericPlots(rows,file);page='charts'}
+    else if('strain' in r||'k_invA' in r){
+      target=state.fits;items=Physics.fitSeries(rows,file);page='transport'
+    }else{
+      target=state.tables;items=Physics.transport(rows,file);page='transport'
+      if(items.every(v=>!Object.keys(v.values).length))throw Error('未识别表头或单位，请使用模板列名')
+    }
+  }
+  for(const item of pack(items))target.push(item)
+  state.batches.push({batch,name:file.name,task:file.task,demo,manual:!!file.manual,refs:file.refs,count:items.length,page})
+  return page
+}
+function importEmpty(title){
+  return empty(title,'可导入本地数据表，或用独立的演示数据试用。',flow(btn('选择数据','import','','primary','upload'),btn('载入演示','sample')))
+}
+async function importFiles(e){
+  const files=[...e.target.files];e.target.value=''
+  const results=[]
+  for(const f of files){
+    try{
+      if(f.size>8*1024**2||!/^[^.].*\.(csv|tsv|json)$/i.test(f.name)||/^(potcar|auth\.|plugin\.local\.)|password|credential|secret/i.test(f.name))throw Error('文件名或类型不支持，单表上限 8 MiB')
+      const raw=await f.arrayBuffer(),body=new TextDecoder('utf-8',{fatal:true}).decode(raw)
+      const hash=crypto.subtle?[...new Uint8Array(await crypto.subtle.digest('SHA-256',raw))].map(x=>x.toString(16).padStart(2,'0')).join(''):null
+      const index=DB.files.push({path:f.name,modified:new Date(f.lastModified).toISOString(),size:f.size,sha256:hash,open:false,manual:true})-1
+      let page
+      try{page=loadTabular({name:f.name,body,manual:true,refs:[index],task:'',run:''})}
+      catch(err){DB.files.pop();throw err}
+      results.push([esc(f.name),tag('已读取','good'),btn(routes.find(x=>x[0]===page)[1],'lastBatch',state.batchNo,'link','arrow')])
+    }catch(err){results.push([esc(f.name),tag('未载入','bad'),esc(err.message)])}
+  }
+  render();show('读取结果',table(['文件','状态','查看或原因'],results)+tip('仅在当前页面保留。请在分析页逐条检查工况与来源。'))
+}
+Object.assign(actions,{
+  import(){
+    show('导入本地数据',tip('只在本机浏览器中读取所选文件。CSV / TSV 请用 UTF-8。支持多选，不写回原始文件。')+
+      flow(btn('选择文件','choose','','primary','upload'),btn('载入演示','sample'),btn('清除临时导入','clearImported'))+
+      '<h3>表格模板</h3><p>模板含虚构例子，请替换后再导入。使用固定列名与单位。收敛表按扫描名称、变量、物性、单位及工况合并，新增档位须保持相同表头。其他表按文件分开。</p>'+
+      '<div class="pills">'+Object.keys(examples).map(k=>btn(examples[k][0],'template',k,'chip','down')).join('')+'</div>'+
+      '<h3>原生输出</h3><p>支持插件导出的 transport.csv、*_mu_tau.csv、tau.csv、ke_A.csv、zt_peak.csv 等表，以及监控插件 inspect.js 生成的 JSON。缺条件的行仅展示原始值。</p>'+
+      '<p>动力学矩阵、matdyn 位移、能带和 DOS 可在启动时用 --data 选目录并提供 plots.json。详见工作台 README。</p>'+
+      (state.batches.length?table(['已读取','条目 / 组','打开'],state.batches.map(b=>[esc(b.name),b.count,btn('查看','lastBatch',b.batch,'link')])):''))
+  },
+  template(name){exportCSV(name+'-示例',sample(name))},
+  choose(){$('#files').click()},
+  lastBatch(id){
+    const b=state.batches.find(b=>b.batch===+id)
+    if(b.task&&state.task&&b.task!==state.task)actions.task(b.task)
+    state.demo=b.demo
+    state.fitIndex=state.fits.filter(analysisScope).findIndex(f=>f.batch===b.batch)
+    state.trTab=state.fitIndex>=0?'fits':state.valleys.some(f=>f.batch===b.batch)?'valleys':'values'
+    state.trFilter=!b.demo&&state.tables.some(t=>t.batch===b.batch)?{batch:String(b.batch)}:{}
+    state.trA=state.trB=state.trGroup=state.trPage=state.focus=undefined
+    state.scan=DB.scans.findIndex(s=>s.batch===b.batch)
+    if(state.scan<0)state.scan=DB.scans.findIndex(s=>analysisScope(s)&&s.refs?.some(i=>b.refs.includes(i)))
+    state.chart=DB.charts.findIndex(s=>s.batch===b.batch)
+    state.activeBatch=b.batch;state.scanKey=state.plotRange=undefined
+    go(b.page)
+  },
+  sample(){
+    if(!state.batches.some(b=>b.demo)){
+      for(const k of Object.keys(examples)){
+        const body=sample(k).map(row=>row.join(',')).join('\n')
+        loadTabular({name:'演示-'+k+'.csv',body,task:'',run:'',refs:[],manual:true,demo:true})
+      }
+    }
+    state.demo=true
+    const page=state.page==='scans'?'scans':state.page==='charts'?'charts':'transport'
+    actions.lastBatch(state.batches.find(b=>b.demo&&b.page===page).batch)
+    toast('演示为合成数据，单独显示，不参与实际分析。')
+  },
+  clearImported(){
+    if(!state.batches.some(b=>b.manual)){toast('没有临时导入');return}
+    for(const key of ['tables','logs','fits','valleys','batches'])state[key]=state[key].filter(x=>!x.manual)
+    DB.scans=DB.scans.filter(x=>!x.manual);DB.charts=DB.charts.filter(x=>!x.manual)
+    DB.files=DB.files.filter(x=>!x.manual);state.scanInput=state.scanInput.filter(x=>!JSON.parse(x.key)[3])
+    state.demo=false;state.trFilter={};state.activeBatch=state.scan=state.chart=undefined;closeDialog();render()
+    toast('已清除临时导入和演示数据')
+  }
+})
+
+/* All figures share a vector renderer. Coordinates and selection ids stay in source order. */
+const ink=['#007d78','#bd6639','#426dc7','#8a5eb8','#bd4161','#4b8d43','#546478','#0d9ab9']
+const uniq=vs=>[...new Set(vs)]
+const finiteValues=vs=>vs.filter(Number.isFinite)
+const spanOf=values=>values.reduce(([lo,hi],x)=>Number.isFinite(x)?[Math.min(lo,x),Math.max(hi,x)]:[lo,hi],[Infinity,-Infinity])
+function autoDomain(values,pad=.07){
+  let [lo,hi]=spanOf(values)
+  if(!Number.isFinite(lo))return [0,1]
+  if(hi===lo){const d=Math.abs(lo)*.05||1;return [lo-d,hi+d]}
+  return [lo-pad*(hi-lo),hi+pad*(hi-lo)]
+}
+function axisTicks([lo,hi],count){
+  const rough=(hi-lo)/count, base=10**Math.floor(Math.log10(rough))
+  const step=[1,2,2.5,5,10].find(a=>a*base>=rough)*base
+  if(!Number.isFinite(step)||step<=0)return []
+  const start=Math.ceil(lo/step-1e-9)
+  return Array.from({length:count+2},(_,i)=>Number(((start+i)*step).toPrecision(12))).filter(x=>x<=hi+step*1e-8)
+}
+const tickLabel=x=>Math.abs(x)>=1e5||Math.abs(x)>0&&Math.abs(x)<.0001?x.toExponential(2).replace(/\.?0+e/,'e'):fmt(x,7)
+let plotSerial=0
+const rendered=new Map()
+function vectorPlot(c,{compact=false,width=880,height=420,yRange,xRange,focus,highlight}={}){
+  const left=compact?72:108,right=32,bottom=compact?44:66,top=compact?26:31
+  const w=width-left-right,h=height-bottom-top,id='p'+(++plotSerial)
+  const domain=xRange||autoDomain(c.x,c.series.some(s=>s.dots||s.scatter) ? .014 : 0)
+  const range=yRange||c.window||autoDomain(c.series.flatMap(l=>l.y))
+  const [xmin,xmax]=domain, [ymin,ymax]=range
+  if(![...domain,...range,xmax-xmin,ymax-ymin].every(Number.isFinite)||xmin>=xmax||ymin>=ymax)throw Error('坐标范围无效')
+  const X=x=>left+(x-xmin)/(xmax-xmin)*w,Y=y=>top+(ymax-y)/(ymax-ymin)*h
+  const loc=(x,y)=>Number(x.toFixed(3))+','+Number(y.toFixed(3))
+  const line=(x,y,a,b,color='#e2e9eb',attr='')=>'<path d="M'+loc(x,y)+'L'+loc(a,b)+'" fill="none" stroke="'+color+'" '+attr+'/>'
+  const text=(x,y,s,attr='')=>'<text x="'+x+'" y="'+y+'" '+attr+'>'+esc(s)+'</text>'
+  const circle=(x,y,r,color,attr='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'" '+attr+'/>'
+  const box='<rect x="'+left+'" y="'+top+'" width="'+w+'" height="'+h+'"/>'
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(c.title)+'" viewBox="0 0 '+width+' '+height+'" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="'+(compact?13:15)+'" fill="#355064" text-anchor="middle"><title>'+esc(c.title)+'</title>'+
+    '<rect width="100%" height="100%" fill="white"/><defs><clipPath id="'+id+'">'+box+'</clipPath>'+
+    '<clipPath id="'+id+'neg"><rect x="'+left+'" y="'+Math.max(top,Y(0))+'" width="'+w+'" height="'+Math.max(0,top+h-Math.max(top,Y(0)))+'"/></clipPath></defs>'
+  const imaginary=c.kind==='phonon'
+  if(imaginary&&ymin<0)svg+='<g fill="#fff3f1" clip-path="url(#'+id+'neg)">'+box+'</g>'
+  const yt=axisTicks(range,compact?4:7)
+  // For small energy differences keep the original ordinate and print an explicit axis offset.
+  const needOffset=yt.length>1&&Math.max(Math.abs(ymin),Math.abs(ymax))>1000*(ymax-ymin)
+  const offset=needOffset?yt[0]:0
+  if(needOffset)svg+=text(left,17,'y = '+offset+' + Δy','text-anchor="start" font-size="13"')
+  for(const y of yt){
+    const yLabel=tickLabel(Number((y-offset).toPrecision(5)))
+    svg+=line(left,Y(y),left+w,Y(y))+text(left-10,Y(y)+5,yLabel,'text-anchor="end" font-size="'+(yLabel.length>=9?11:compact?12:14)+'"')
+  }
+  const labels=[]
+  if(c.ticks?.length){
+    for(const [i,label] of c.ticks){
+      const px=X(c.x[i]);if(px<left-.001||px>left+w+.001)continue
+      if(labels.length&&Math.abs(px-labels.at(-1)[0])<18){
+        if(labels.at(-1)[1]!==label)labels.at(-1)[1]+=' | '+label
+      }else labels.push([px,label])
+    }
+  }else{
+    const ticks=axisTicks(domain,compact?4:6)
+    const repeated=uniq(ticks.map(tickLabel)).length!==ticks.length
+    for(const x of ticks)labels.push([X(x),repeated?fmt(x,12):tickLabel(x)])
+  }
+  for(const [px,label] of labels)svg+=line(px,top,px,h+top,c.ticks?.length?'#bccbd0':'#ecf0f3')+text(px,top+h+22,label)
+  if(ymin<=0&&ymax>=0)svg+=line(left,Y(0),left+w,Y(0),'#738694','stroke-dasharray="5 4"')
+  if(c.kind==='dos'&&xmin<=0&&xmax>=0)svg+=line(X(0),top,X(0),top+h,'#8392a2','stroke-dasharray="5 3"')
+  const cuts=new Set(c.breaks||[])
+  const seriesColor=j=>c.series[j].color||ink[c.series.length>10?0:j%ink.length]
+  svg+='<g clip-path="url(#'+id+')" stroke-linejoin="round" stroke-linecap="round">'
+  for(const [j,s] of c.series.entries()){
+    if(s.hidden)continue
+    const color=seriesColor(j),thick=c.series.length>10?1.35:2.3
+    let d='',dots='',move=true
+    for(let i=0;i<c.x.length;i++){
+      const v=s.y[i]
+      if(!Number.isFinite(v)){move=true;continue}
+      const x=X(c.x[i]),y=Y(v)
+      if(!s.scatter)d+=(move||cuts.has(i)?'M':'L')+loc(x,y)
+      move=false
+      if(s.scatter||s.dots||c.x.length===1)dots+=circle(x,y,s.size||3.6,imaginary&&v<0?'#d34546':color,'stroke="white" stroke-width=".8"')
+    }
+    const path=co=>'<path d="'+d+'" stroke="'+co+'" stroke-width="'+thick+'" fill="none" '+(s.dash?'stroke-dasharray="6 4"':'')+'/>'
+    svg+='<g opacity="'+(focus!=null&&j!==focus ? .21 : 1)+'">'+(d?path(color)+(imaginary?'<g clip-path="url(#'+id+'neg)">'+path('#cf3b40')+'</g>':''):'')+dots+'</g>'
+  }
+  if(highlight){
+    const [i,j]=highlight,v=c.series[j]?.y[i]
+    if(Number.isFinite(v))svg+=circle(X(c.x[i]),Y(v),6,imaginary&&v<0?'#cf3b40':'#007d78','stroke="white" stroke-width="2"')
+  }
+  svg+='</g>'+line(left,top,left,top+h,'#4f6b7b')+line(left,top+h,left+w,top+h,'#4f6b7b')
+  if(!compact)svg+=text(left+w/2,height-9,c.xlabel)+text(0,0,c.ylabel,'transform="translate(19 '+(top+h/2)+') rotate(-90)"')
+  svg+='<g data-cursor="" style="display:none;pointer-events:none"><path stroke="#78909c" stroke-dasharray="3 3" fill="none"/><circle r="5" fill="#006d6a" stroke="#fff" stroke-width="2"/></g></svg>'
+  return {svg,X,Y,width,height,left,top,w,h,seriesColor,domain,range}
+}
+const legend=(c,p)=>c.series.length<=10?'<div class="legend">'+c.series.map((l,i)=>'<span><i style="background:'+p.seriesColor(i)+'"></i>'+esc(l.name)+'</span>').join('')+'</div>':''
+function mountPlot(id,c,options={}){
+  const root=document.getElementById(id)
+  const plot=vectorPlot(c,options)
+  const {width,height,X,Y,left,top,w,h}=plot
+  root.innerHTML='<div class="figure">'+plot.svg+'<div class="tooltip" hidden></div></div>'+(!options.noLegend?legend(c,plot):'')
+  const svg=root.querySelector('svg'),cursor=svg.querySelector('[data-cursor]'),label=root.querySelector('.tooltip')
+  rendered.set(id,{plot,c,options})
+  function hide(){cursor.style.display='none';label.hidden=true}
+  function nearest(e){
+    const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*width,y=(e.clientY-b.top)/b.height*height
+    if(x<left-6||x>left+w+6||y<top-6||y>top+h+6){hide();return}
+    let best=null,dist=Infinity
+    for(let i=0;i<c.x.length;i++){
+      const px=X(c.x[i]),dx=(px-x)**2
+      if(dx>dist||px<left-.01||px>left+w+.01)continue
+      for(let j=0;j<c.series.length;j++){
+        const s=c.series[j],v=s.y[i]
+        if(!Number.isFinite(v)||s.hidden)continue
+        const py=Y(v),d=dx+(py-y)**2
+        if(py<top-.01||py>top+h+.01||d>=dist)continue
+        dist=d;best={i,j,px,py,v}
+      }
+    }
+    if(!best||dist>45**2){hide();return}
+    const {i,j,px,py,v}=best
+    cursor.style.display=''
+    cursor.firstElementChild.setAttribute('d','M'+px+' '+top+'v'+h)
+    cursor.lastElementChild.setAttribute('cx',px);cursor.lastElementChild.setAttribute('cy',py)
+    label.innerHTML='<b>'+esc(c.series[j].name)+'</b>　'+fmt(v,12)+'<br>'+esc(c.coords?.[i]?'('+c.coords[i].map(t=>fmt(t,5)).join(', ')+')':'x = '+fmt(c.x[i],10))+'　#'+(i+1)
+    label.hidden=false;label.style.left=Math.max(0,Math.min(b.width-label.offsetWidth,px/width*b.width+10))+'px'
+    label.style.top=Math.max(0,py/height*b.height-label.offsetHeight-8)+'px'
+    return best
+  }
+  svg.addEventListener('pointermove',nearest);svg.addEventListener('pointerleave',hide)
+  svg.addEventListener('click',e=>{const hit=nearest(e);if(hit)options.onSelect?.(hit.i,hit.j)})
+}
+function chartTools(id){
+  return flow(...['SVG','PNG','CSV','来源'].map(v=>btn(v,'plotExport',id+'|'+v,'tiny',v==='来源'?'graph':'')))
+}
+async function saveSvgPng(name,xml,w,h){
+  const url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'}))
+  try{
+    const img=new Image();img.src=url;await img.decode()
+    const canvas=document.createElement('canvas');canvas.width=w*3;canvas.height=h*3
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve))
+    if(!blob)throw Error('此浏览器未提供 PNG 编码')
+    download(name+'.png',blob)
+  }finally{URL.revokeObjectURL(url)}
+}
+function annotatedSVG(c,p,meta){
+  const shown=c.series.map((l,i)=>l.hidden?'':l.name).filter(Boolean)
+  const labels=shown.length<12?shown:[]
+  const pad=labels.length?34*Math.ceil(labels.length/3):0
+  const h=p.height+pad+70,w=p.width
+  const inside=p.svg.replace('<svg ','<svg x="0" y="38" width="'+w+'" height="'+p.height+'" ')
+  const keys=labels.map((n,i)=>'<g transform="translate('+(42+i%3*(w-50)/3)+','+(p.height+58+Math.floor(i/3)*34)+')"><rect width="17" height="4" fill="'+p.seriesColor(c.series.findIndex(s=>s.name===n))+'"/><text x="24" y="6">'+esc(short(n,26))+'</text></g>').join('')
+  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#203c4b"><metadata>'+esc(JSON.stringify(meta))+'</metadata><rect width="100%" height="100%" fill="white"/><text x="40" y="27" font-size="18" font-weight="600">'+esc(short(c.title,70))+'</text>'+inside+keys+'<text x="40" y="'+(h-9)+'" font-size="12">'+esc(short((c.demo?'演示数据 · ':'')+(c.run||c.file||'本地诊断')+' · '+(c.note||'诊断图，未作科学验收'),100))+'</text></svg>'
+}
+actions.plotExport=async id=>{
+  const [key,type]=id.split('|'),{plot:p,c,options}=rendered.get(key)
+  const name=(c.demo?'演示-':'')+short(c.title,60)
+  const meta={...provenance(c.task,c.run,c.refs),title:c.title,variant:c.variant,kind:c.kind,source:c.file,evidence:c.evidence,
+    reference:c.reference,zero_eV:c.zero,break_before:c.breaks?.map(x=>x+1),ticks:c.ticks?.map(([i,s])=>[i+1,s]),
+    x:c.xlabel,y:c.ylabel,domain:p.domain,range:p.range,diagnostic:c.note,highlight:options.highlight,demo:!!c.demo}
+  if(type==='来源')return exportJSON(name+'-来源',meta)
+  if(type==='CSV')return exportCSV(name,[[c.xlabel,'point','break_before',...(c.coords?['a','b','c']:[]),...c.series.map(s=>s.name+' / '+c.ylabel)],
+    ...c.x.map((x,i)=>[x,i+1,c.breaks?.includes(i)?1:0,...(c.coords?.[i]||[]),...c.series.map(s=>s.y[i])])])
+  const {width,height}=p
+  const svg=annotatedSVG(c,p,meta)
+  if(type==='SVG')download(name+'.svg',svg,'image/svg+xml')
+  else await saveSvgPng(name,svg,width,Number(svg.match(/height="(\d+)"/)[1]))
+}
+
+function modePlot(m,idx){
+  const raw=m.kind!=='插值 flvec',cut=new Set(m.breaks)
+  const x=m.points.map((p,i)=>raw?p.index:i+1)
+  if(!raw && m.points.every(p=>p.cart)){
+    x[0]=0
+    for(let i=1;i<x.length;i++)x[i]=x[i-1]+(cut.has(i)?0:Math.hypot(...m.points[i].cart.map((a,k)=>a-m.points[i-1].cart[k])))
+    if(x.at(-1)===0)x.splice(0,x.length,...m.points.map((p,i)=>i+1))
+  }
+  return {x,kind:'phonon',title:m.kind+' · '+m.name,modeIndex:idx,task:m.task,run:m.run,
+    series:m.points[0].modes.map((s,j)=>({name:'模式 '+(j+1),scatter:raw,size:3.5,y:m.points.map(p=>p.modes[j].f)})),
+    ticks:m.ticks,breaks:m.breaks,coords:m.points.map(p=>p.q),refs:m.refs||m.points.map(p=>p.source),
+    xlabel:raw?'原始不可约 q 点序号':m.points.every(p=>p.cart)&&x[0]===0?'路径距离 (2π/a)':'路径点序号',ylabel:'频率 (THz)',
+    note:raw?'离散网格按原始文件号排列，点之间没有路径含义。点击频率点查看本次位移。':'同一 flvec 的路径与位移。选中曲线采样点打开振型。'}
+}
+const figures=()=>[...DB.charts,...DB.modes.map((m,i)=>m.copyOf==null||!scope(DB.modes[m.copyOf])?modePlot(m,i):null)]
+const picked=list=>list.flatMap((v,n)=>v&&analysisScope(v)?[[n,(v.demo?'演示 · ':v.task?nameOf(v.task)+' / ':'')+v.title]]:[])
+function showEdges(c){
+  if(!c.edges)return ''
+  const e=c.edges,edge=k=>{
+    const v=e[k]
+    const i=v.points[0],tick=c.ticks.find(row=>row[0]===i)
+    return metric(k+' · '+fmt(v.energy,6)+' eV',tick?.[1]||'#'+(i+1),'带 '+v.bands.join(', ')+' · ('+c.coords[i].map(t=>fmt(t,4)).join(', ')+')','pin')
+  }
+  return metrics(metric('路径带隙',fmt(e.gap,6)+' eV','E(CBM) − E(VBM)','wave'),
+    metric('最小直接带隙',fmt(e.direct,6)+' eV','同一 k 点','chart'),edge('VBM'),edge('CBM'))
+}
+const field=(id,label,value='',extra='')=>'<label class="control"><span>'+esc(label)+'</span><input id="'+id+'" value="'+esc(value)+'" '+extra+'></label>'
+views.charts=()=>{
+  const list=figures(),choices=picked(list)
+  if(!choices.length){
+    $('#content').innerHTML=header('科研图谱','自动读取带边、声子、DOS 与热导数据',toggleDemo())+importEmpty('当前没有匹配的图表');return
+  }
+  if(!choices.some(([i])=>i===state.chart)){state.chart=choices[0][0];state.plotRange=undefined;state.focus=null}
+  const c=list[state.chart]
+  const y=state.plotRange||c.window||autoDomain(c.series.flatMap(s=>s.y))
+  const bar=flow(select('figure-select',choices,state.chart,'数据集','grow'),
+    select('series-select',[['','全部'],...c.series.map((s,i)=>[i,s.name])],state.focus??'','高亮序列'),
+    field('minY','纵轴下限',fmt(y[0],8),'type="number" step="any"'),field('maxY','纵轴上限',fmt(y[1],8),'type="number" step="any"'),
+    btn('应用','range','','secondary'),btn('全范围','fullPlot'))
+  $('#content').innerHTML=header('科研图谱','悬停读取数值，点击固定采样点。图表保留原始点序、符号和断点。',flow(toggleDemo(),btn('收敛曲线','go','scans','','wave')))+demoNotice()+
+    '<div class="toolbar">'+bar+'</div>'+showEdges(c)+panel(c.title,'<div id="main-plot"></div><div id="pin-note" class="note">'+esc(c.note||'点击图内采样点定位原始记录。')+'</div>'+
+      '<div class="detail-row">'+tag(c.x.length+' 个点')+tag(c.series.length+' 个序列')+
+      (c.reference?tag(c.reference+' 零点 '+fmt(c.zero,7)+' eV'):'')+(c.kind==='phonon'?tag('负频率标红','bad'):'')+
+      (c.breaks?.length?tag('分段 '+(c.breaks.length+1)):'')+'</div>'+lineage(c),chartTools('main-plot'))
+  bind('figure-select','change',id=>actions.figure(id))
+  bind('series-select','change',v=>{state.focus=v===''?null:Number(v);render()})
+  mountPlot('main-plot',c,{yRange:y,focus:state.focus,onSelect(i,j){
+    if(c.modeIndex!=null){actions.toMode([c.modeIndex,i,j].join('|'));return}
+    const coords=c.coords?.[i]
+    $('#pin-note').innerHTML=tag('#'+(i+1))+' '+esc(c.series[j].name)+'　'+fmt(c.series[j].y[i],9)+'　'+esc(c.ylabel)+
+      (coords?'　('+coords.map(a=>fmt(a,7)).join(', ')+')':'　x = '+fmt(c.x[i],9))+
+      (c.kind==='phonon'?'<br>此处只有插值频率。载入同批 flvec 后，可在它自己的色散图上选择振型。':'')
+  }})
+}
+Object.assign(actions,{
+  figure(id){state.chart=+id;state.demo=!!DB.charts[+id]?.demo;state.plotRange=null;state.focus=null;go('charts')},
+  range(){
+    const lo=Physics.number($('#minY').value),hi=Physics.number($('#maxY').value)
+    if(lo>=hi||!Number.isFinite(hi-lo))throw Error('下限需要小于上限')
+    state.plotRange=[lo,hi];render()
+  },
+  fullPlot(){const c=figures()[state.chart];state.plotRange=autoDomain(c.series.flatMap(s=>s.y));state.focus=null;render()}
+})
+
+const elementColors={Ba:'#4774de',Al:'#af73d7',Ag:'#7b92a8',S:'#df9a18',O:'#df5063',C:'#485662',H:'#b3c6cf',Si:'#cf8559'}
+function elementColor(name){return Object.hasOwn(elementColors,name)?elementColors[name]:ink[[...name].reduce((n,c)=>n+c.charCodeAt(0),0)%ink.length]}
+const vectorText=v=>'('+v.map(x=>fmt(x,5)).join(', ')+')'
+const modeLabel=(f,i)=>'#'+(i+1)+'　'+(f<0?'虚频 ': '')+fmt(f,6)+' THz'
+const defaultCam=()=>({yaw:-.59,pitch:.42,zoom:1})
+const motion={...defaultCam(),playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,amp:.25,hz:.55,phase:0,
+  arrows:true,bonds:true,labels:true,rep:[1,1,1],selected:[],angle:45,shift:0,secondary:null,weight:'d',compare:null}
+function nearBonds(atoms){
+  if(atoms.length>520)return []
+  const {norm,sub}=Crystal
+  const pairs=[],min=Array(atoms.length).fill(Infinity)
+  for(let i=0;i<atoms.length;i++)for(let j=0;j<i;j++){
+    const d=norm(sub(atoms[i].xyz,atoms[j].xyz))
+    if(d<.1||d>4)continue
+    min[i]=Math.min(min[i],d);min[j]=Math.min(min[j],d)
+    pairs.push([i,j,d])
+  }
+  return pairs.filter(([i,j,d])=>d<=1.16*Math.min(min[i],min[j]))
+}
+function crystalView(canvas,scene,title,f,selection){
+  const ctx=canvas.getContext('2d',{alpha:false})
+  const {add,sub,mul,norm,dot,disp}=Crystal
+  const bonds=nearBonds(scene.atoms),hits=[]
+  let w,h,drag=null,dirty=true,selected=selection?motion.selected:[]
+  function resize(){
+    const scale=Math.min(2,window.devicePixelRatio||1)
+    w=canvas.clientWidth||500;h=canvas.clientHeight||410
+    if(!motion.recording){canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)}
+    dirty=true
+  }
+  const obs=new ResizeObserver(resize);obs.observe(canvas);resize()
+  function line(a,b,color,size=1,dotted=false){
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)
+    ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';if(dotted)ctx.setLineDash([4,5]);ctx.stroke()
+    if(dotted)ctx.setLineDash([])
+  }
+  function arrow(a,b,color,size){
+    const theta=Math.atan2(b.y-a.y,b.x-a.x),r=Math.min(9,Math.hypot(b.x-a.x,b.y-a.y)*.55)
+    line(a,b,color,size);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(b.x,b.y)
+    for(const sign of [-1,1])ctx.lineTo(b.x-r*Math.cos(theta+sign*.47),b.y-r*Math.sin(theta+sign*.47))
+    ctx.closePath();ctx.fill()
+  }
+  function label(s,x,y,co='#23465b',size=12,weight=600){
+    ctx.font=weight+' '+size+'px "Segoe UI","Microsoft YaHei",sans-serif'
+    ctx.fillStyle=co;ctx.fillText(s,x,y)
+  }
+  function draw(phase,force=false){
+    if(!force&&!dirty&&!motion.playing&&!motion.recording)return
+    dirty=false;hits.length=0
+    const cy=Math.cos(motion.yaw),sy=Math.sin(motion.yaw),cp=Math.cos(motion.pitch),sp=Math.sin(motion.pitch)
+    const scale=Math.min(w*.432,h*.413)*motion.zoom/scene.radius
+    const project=v=>{
+      const [x,y,z]=v,side=x*cy+y*sy,dy=y*cy-x*sy,up=z*cp+dy*sp,depth=z*sp-dy*cp
+      const k=scale/(1-.13*depth/scene.radius)
+      return {x:w/2+k*side,y:h*.51-k*up,z:depth,k}
+    }
+    const camera=v=>project(sub(v,scene.center))
+    ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
+    const bg=ctx.createRadialGradient(w*.5,h*.4,1,w*.5,h*.4,Math.max(w,h)*.7)
+    bg.addColorStop(0,'#ffffff');bg.addColorStop(1,'#e8f1f3');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
+    ctx.fillStyle='#dbe6e8'
+    for(let x=15;x<w;x+=22)for(let y=16;y<h;y+=22)ctx.fillRect(x,y,1.15,1.15)
+    const corners=scene.bounds.map(camera)
+    for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit)){
+      const a=corners[i],b=corners[i|bit]
+      line(a,b,a.z+b.z<0?'#adc2cb':'#7997a3',1.22,a.z+b.z<0)
+    }
+    const atoms=scene.atoms.map((atom,index)=>{
+      const d=disp(atom,phase,motion.amp)
+      const p=camera(add(atom.xyz,d))
+      const radius=({Ag:.384,Ba:.48,S:.316,Al:.335})[atom.name]||.32
+      return {...p,index,atom,d,r:Math.max(2.2,radius*p.k)}
+    })
+    if(motion.bonds)for(const [a,b] of bonds){
+      const s=Math.max(1.3,atoms[a].k*.082)
+      line(atoms[a],atoms[b],'#8499a788',s+1.3);line(atoms[a],atoms[b],'#ccdadd',s*.57)
+    }
+    const arrowColor=f<0?'#c93642':'#00776f'
+    for(const p of atoms.sort((a,b)=>a.z-b.z)){
+      const {atom,index,r,x,y}=p
+      if(x+r<0||x-r>w||y+r<0||y-r>h)continue
+      const color=elementColor(atom.name)
+      hits.push(p)
+      const g=ctx.createRadialGradient(x-.36*r,y-.42*r,r*.02,x-r*.1,y-r*.08,r*1.16)
+      g.addColorStop(0,'#f9feff');g.addColorStop(.18,color+'c9');g.addColorStop(.63,color);g.addColorStop(1,'#273f52')
+      ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=g;ctx.fill()
+      if(selected.includes(index)){
+        ctx.beginPath();ctx.arc(x,y,r+3,0,2*Math.PI);ctx.strokeStyle='#007f78';ctx.lineWidth=2;ctx.stroke()
+      }
+      if(motion.labels&&(atoms.length<=42||selected.includes(index))){
+        const caption=atom.name+(atom.i+1)
+        ctx.lineWidth=3;ctx.strokeStyle='#ffffffed';ctx.font='600 12px "Segoe UI"'
+        ctx.strokeText(caption,x+r*.7,y-r*.85);label(caption,x+r*.7,y-r*.85)
+      }
+    }
+    if(motion.arrows&&atoms.length<=520){
+      for(const p of atoms){
+        const zero=camera(p.atom.xyz)
+        const dx=p.x-zero.x,dy=p.y-zero.y,dr=Math.hypot(dx,dy)
+        if(dr<.32)continue
+        const base={x:p.x+dx/dr*(p.r+2),y:p.y+dy/dr*(p.r+2)}
+        arrow(base,{x:base.x+dx*2.25,y:base.y+dy*2.25},arrowColor,Math.min(2.6,Math.max(1,p.r*.13)))
+      }
+    }
+    const picks=selected.map(i=>hits.find(p=>p.index===i)).filter(Boolean)
+    for(let i=1;i<picks.length;i++)line(picks[i-1],picks[i],'#094765',1.8,true)
+    const o={x:43,y:h-46}
+    for(const [i,c] of ['#d25d56','#1c8a73','#526dcc'].entries()){
+      const t=project(mul(scene.cell[i],1/norm(scene.cell[i])))
+      const dx=(t.x-w/2)/t.k,dy=(t.y-h*.51)/t.k
+      arrow(o,{x:o.x+dx*26,y:o.y+dy*26},c,1.8)
+      label('abc'[i],o.x-3+dx*34,o.y+4+dy*34,c)
+    }
+    label(title,16,23,'#315568',12)
+    label(fmt(f,6)+' THz'+(f<0?'  ·  虚频形变':''),16,44,arrowColor,14,650)
+    const mark=scene.rep.join(' × ')+'  ·  '+scene.atoms.length+' atoms'
+    label(mark,Math.max(80,w-mark.length*6-22),h-16,'#577582',11,500)
+    if(selected.length&&selection){
+      const pts=selected.map(i=>scene.atoms[i])
+      const now=pts.map(a=>add(a.xyz,disp(a,phase,motion.amp)))
+      const names=pts.map(p=>p.name+(p.i+1)+' ['+p.R.join('')+']').join(' — ')
+      const distance=now.length>=2?'　d₁₂ = '+fmt(norm(sub(now[0],now[1])),5)+' Å':'　'+vectorText(now[0])+' Å'
+      const angle=()=>{
+        const a=sub(now[0],now[1]),b=sub(now[2],now[1])
+        return '　∠123 = '+fmt(180/Math.PI*Math.acos(Math.max(-1,Math.min(1,dot(a,b)/(norm(a)*norm(b))))),5)+'°'
+      }
+      selection.textContent=names+distance+(now.length===3?angle():'')
+    }
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    drag={x:e.clientX,y:e.clientY,yaw:motion.yaw,pitch:motion.pitch};canvas.setPointerCapture(e.pointerId)
+  })
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag)return
+    motion.yaw=drag.yaw+(e.clientX-drag.x)*.009
+    motion.pitch=drag.pitch+(e.clientY-drag.y)*.009
+    dirty=true
+  })
+  canvas.addEventListener('pointercancel',()=>drag=null)
+  canvas.addEventListener('pointerup',e=>{
+    if(!drag)return
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5&&selection){
+      const b=canvas.getBoundingClientRect()
+      const p=[...hits].reverse().find(p=>Math.hypot(e.clientX-b.left-p.x,e.clientY-b.top-p.y)<=p.r+6)
+      if(!p||selected.length===3)selected.length=0
+      if(p){if(selected.includes(p.index))selected.splice(selected.indexOf(p.index),1);else selected.push(p.index)}
+      if(!selected.length)selection.textContent='点选最多三个原子，查看瞬时位置、距离和夹角。'
+      dirty=true
+    }
+    drag=null
+  })
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();motion.zoom=Math.max(.35,Math.min(5,motion.zoom*Math.exp(-.001*e.deltaY)));dirty=true
+  },{passive:false})
+  draw(motion.phase,true)
+  return {draw,dispose:()=>obs.disconnect()}
+}
+
+const slider=(id,label,val,min,max,step,after='')=>'<label class="slider"><span>'+esc(label)+'</span><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"><output id="'+id+'-v">'+esc(val+after)+'</output></label>'
+const toggle=(label,k)=>'<label class="toggle"><input type="checkbox" id="show-'+k+'" '+(motion[k]?'checked':'')+'>'+label+'</label>'
+function participation(s,u){
+  const {atoms,groups}=Crystal.weights(s,u)
+  const k=motion.weight
+  const bars=groups.sort((a,b)=>b[k]-a[k]).map(g=>{
+    const color=elementColor(g.name)
+    return '<div class="bar"><span><i style="background:'+color+'"></i>'+esc(g.name)+' × '+g.count+'</span><div><i style="width:'+Math.min(g[k],100)+'%;background:'+color+'"></i></div><b>'+fmt(g[k],4)+'%</b></div>'
+  }).join('')
+  return panel('元素参与度',bars+'<p class="note small">'+(k==='d'?'按 ∑|u|² 归一，统计整个位移模。':'按 ∑M|u|² 归一，已考虑各原子质量。')+' 仅描述当前选取的振型。</p>'+
+    '<details><summary>各原子明细</summary>'+table(['原子','位移²','质量加权'],atoms.map((a,i)=>[esc(a.name)+(i+1),fmt(a.d,5)+'%',fmt(a.m,5)+'%']))+'</details>',
+    tabbar('weight',[['d','位移²'],['m','质量加权']],k))
+}
+function getMode(){
+  const i=state.modeIndex,m=DB.modes[i],p=m.points[state.q],mode=p.modes[state.branch]
+  const u=Crystal.combine(m.structure,p.modes,state.branch,motion.secondary,motion.angle*Math.PI/180,motion.shift*Math.PI/180)
+  const model=Crystal.scene(m.structure,u,p.q,motion.rep)
+  return {i,m,p,mode,u,model}
+}
+function saveMode(id){
+  const {i,m,p,mode,u,model}=getMode()
+  const name=(taskOf(m.task)?.name||'mode')+'-q'+p.index+'-v'+(state.branch+1)+(motion.secondary!=null?'-mix':'')
+  const info={...provenance(m.task,m.run,m.refs||[p.source]),kind:m.kind,q_crystal:p.q,index:p.index,
+    mode:state.branch+1,frequency_THz:mode.f,mix:motion.secondary==null?null:{mode:motion.secondary+1,
+      angle_deg:motion.angle,relative_phase_deg:motion.shift},phase_rad:motion.phase,amplitude_A:motion.amp,rep:motion.rep,
+    structure:m.structure,normalized_displacements:u,weights:Crystal.weights(m.structure,u),approximate:true}
+  if(id==='json')return exportJSON(name,info)
+  if(id==='png')return $('#crystal').toBlob(blob=>blob?download(name+'.png',blob):toast('导出失败'))
+  if(id==='plus'||id==='minus'){
+    motion.playing=false;syncPlay()
+    const amp=motion.amp*(id==='plus'?1:-1)
+    return download(name+'-'+id+'.xyz',Crystal.xyz(model,motion.phase,amp,'branch='+(state.branch+1)+' frequency_THz='+mode.f+' mixed='+(motion.secondary!=null?'T':'F')))
+  }
+  if(motion.recording)return
+  const canvas=$('#crystal')
+  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported(t))
+  if(!mime||!canvas.captureStream)throw Error('浏览器不支持 WebM 录制，请用支持 MediaRecorder 的浏览器。')
+  const chunks=[],stream=canvas.captureStream(30)
+  let recorder
+  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000})}
+  catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
+  const before=motion.playing;motion.playing=true;motion.recording=recorder;syncPlay()
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+  recorder.onstop=()=>{
+    stream.getTracks().forEach(t=>t.stop())
+    if(motion.recording===recorder){motion.recording=null;motion.playing=before;syncPlay()}
+    if(!recorder.cancelled&&chunks.length){download(name+'.webm',new Blob(chunks,{type:'video/webm'}));toast('振动视频已导出')}
+    else if(!recorder.cancelled)toast('没有录到画面，请保持页面可见。')
+  }
+  recorder.start()
+  setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},6000)
+  toast('正在录制 6 秒 WebM，切换页面或模式会取消。')
+}
+function syncPlay(){
+  const el=$('[data-act="play"]')
+  if(el)el.innerHTML=icon(motion.playing?'pause':'play')+(motion.playing?'暂停':'播放')
+  const rec=$('[data-act="saveMode"][data-id="clip"]')
+  if(rec){rec.disabled=!!motion.recording;rec.textContent=motion.recording?'录制中…':'视频'}
+}
+function setMode(i,q,j){
+  state.modeIndex=i;state.q=q;state.branch=j
+  Object.assign(motion,{secondary:null,selected:[],rep:[1,1,1],phase:0})
+  go('modes')
+}
+Object.assign(actions,{
+  toMode(v){setMode(...v.split('|').map(Number))},
+  saveMode,play(){if(motion.recording)return;motion.playing=!motion.playing;syncPlay()},
+  weight(v){motion.weight=v;render()},
+  viewCam(v){Object.assign(motion,defaultCam(),({a:{yaw:-Math.PI/2,pitch:0},b:{yaw:0,pitch:0},c:{yaw:0,pitch:Math.PI/2}})[v]||{});motion.redraw=true},
+  matchQ(){
+    const {p,m}=getMode(),r=Crystal.period(p.q)
+    if(r.includes(null)||r.reduce((a,b)=>a*b,1)*m.structure.xyz.length>1728)throw Error('相容超胞过大或周期未确定，当前仅可查看局部形变')
+    motion.selected=[];motion.rep=r;render()
+  },
+  compareMode(){
+    const {m,p,mode,u}=getMode()
+    motion.compare=motion.compare?null:{s:m.structure,u,q:p.q,f:mode.f,name:nameOf(m.task)+' / q'+p.index+' · #'+(state.branch+1)}
+    render()
+  },
+  negative(){
+    const m=DB.modes[state.modeIndex],all=m.points.flatMap((p,i)=>p.modes.flatMap((b,j)=>b.f<0?[[i,j]]:[]))
+    if(!all.length)throw Error('本组没有负频率')
+    const next=all.find(([i,j])=>i>state.q||i===state.q&&j>state.branch)||all[0]
+    setMode(state.modeIndex,...next)
+  }
+})
+views.modes=()=>{
+  const list=DB.modes
+  state.modeIndex=defaultIndex(list,state.modeIndex)
+  if(state.modeIndex==null){$('#content').innerHTML=header('声子振动','查看原始位移与插值振型')+importEmpty('暂无可核对的振型');return}
+  state.q??=0;state.branch??=0
+  const {i,m,p,mode,u,model}=getMode(),f=mode.f,s=m.structure
+  const negative=m.points.reduce((n,q)=>n+q.modes.filter(b=>b.f<0).length,0)
+  const deg=p.modes.flatMap((b,j)=>j!==state.branch&&Math.abs(f-b.f)<=1e-4&&Math.sign(f)===Math.sign(b.f)?[[j,modeLabel(b.f,j)]]:[])
+  const id='q'+p.index+' / ν'+(state.branch+1),cmp=motion.compare
+  const modeTools=flow(btn('图片','saveMode','png','tiny','down'),btn('视频','saveMode','clip','tiny'),btn(cmp?'取消对照':'固定对照','compareMode','','tiny','diff'))
+  const repOptions=[[1,1,1],[2,2,2],[3,3,3],[4,4,4],motion.rep].filter(r=>r[0]*r[1]*r[2]*s.xyz.length<=1728)
+  const timeTools=flow(btn(motion.playing?'暂停':'播放','play','','primary',motion.playing?'pause':'play'),
+    btn('复位','viewCam','reset','','reset'),...['a','b','c'].map((v,i)=>btn('xyz'[i].toUpperCase(),'viewCam',v,'tiny')),
+    '<span class="spacer"></span>',toggle('箭头','arrows'),toggle('近邻','bonds'),toggle('标记','labels'))
+  const canvas='<div class="scene'+(cmp?' double':'')+'"><canvas id="crystal" aria-label="可旋转的声子振动三维模型"></canvas>'+
+    (cmp?'<canvas id="compared" aria-label="固定对照振型"></canvas>':'')+'</div>'
+  const controls=panel('振动设置',
+    slider('amp','幅度',motion.amp,0,.8,.01,' Å')+slider('hz','演示速度',motion.hz,.1,2,.05,' Hz')+
+    slider('phase','相位',Math.round(motion.phase*180/Math.PI)%360,0,359,1,'°')+
+    flow(select('repeat',uniq(repOptions.map(r=>r.join('×'))).map(v=>[v,v]),motion.rep.join('×'),'超胞'),btn('匹配 q 周期','matchQ'))+
+    (deg.length?'<details '+(motion.secondary!=null?'open':'')+'><summary>近简并模式试混</summary>'+
+      select('secondary',[['','单一模式'],...deg],motion.secondary??'','第二模式')+
+      (motion.secondary!=null?slider('mix','混合角',motion.angle,0,90,1,'°')+slider('shift','相对相位',motion.shift,0,360,5,'°'):'')+
+      '<p class="small">先按质量归一。0.0001 THz 内仅供试混，单个基矢的元素占比可能随基底改变。</p></details>':''),
+    tag(f<0?'虚频':f===0?'零频':'实频',f<0?'bad':'good'))
+  const figure=panel(m.kind+' · '+id,canvas+timeTools+'<p class="note" id="measure">拖动旋转，滚轮缩放。点选最多三个原子可测瞬时距离和夹角。</p>',modeTools,'crystal-card')
+  const data=modePlot(m,i)
+  const prompt=f<0?'负值代表虚频。动画往返展示形变方向，没有实际周期。':'动画速度是演示设定，与 THz 频率无关。'
+  const detail=tip(prompt+' 幅度按最大复位移范数缩放，箭头另放大。近邻线只作空间参考。'+(model.atoms.length>520?'大超胞隐藏近邻线与箭头。':''),f<0)
+  const pick=flow(select('mode-set',list.flatMap((a,k)=>scope(a)?[[k,nameOf(a.task)+' / '+a.name]]:[]),i,'数据集','grow'),
+    select('q-select',m.points.map((a,k)=>[k,'q'+a.index+'　'+vectorText(a.q)]),state.q,'q 点 · 倒格分数坐标'),
+    select('mode-select',p.modes.map((b,j)=>[j,modeLabel(b.f,j)]),state.branch,'模式'),
+    btn('下个虚频 · '+negative,'negative','','danger','wave'))
+  $('#content').innerHTML=header('声子振动','三维查看原子位移与元素贡献。DFPT 网格与插值路径分开。',tag(fmt(f*33.3564095,6)+' cm⁻¹',f<0?'bad':'good'))+
+    '<div class="toolbar">'+pick+'</div><div class="mode-layout">'+figure+'<div class="stack">'+controls+participation(s,u)+'</div></div>'+
+    (cmp?panel('对照 · '+cmp.name,table(['元素','当前位移²','对照位移²'],Crystal.weights(s,u).groups.map(g=>[esc(g.name),fmt(g.d)+'%',fmt(Crystal.weights(cmp.s,cmp.u).groups.find(x=>x.name===g.name)?.d)+'%']))+tip('对照固定为原胞，与左侧同步旋转和相位。比较前核对结构、q 点和简并子空间。')):'')+
+    panel(m.kind==='插值 flvec'?'色散与振型':'原始网格频率','<div id="mode-plot"></div><p class="note">'+esc(data.note)+'</p>'+detail+
+      lineage({...m,refs:m.refs||[p.source]}),chartTools('mode-plot'))+
+    panel('导出候选形变',flow(btn('正向 XYZ','saveMode','plus'),btn('反向 XYZ','saveMode','minus'),btn('位移、参数与来源','saveMode','json','','graph'))+
+      '<p class="note">以当前相位和超胞生成候选坐标。先暂停并核对振幅、短接触与原始结构。只在 q 与超胞相容时可导出，不自动调用任何计算程序。</p>')
+  const box=crystalView($('#crystal'),model,nameOf(m.task)+' / '+id,f,$('#measure'))
+  const other=cmp?crystalView($('#compared'),Crystal.scene(cmp.s,cmp.u,cmp.q,[1,1,1]),'对照 · '+cmp.name,cmp.f):null
+  mountPlot('mode-plot',data,{height:330,highlight:[state.q,state.branch],onSelect:(a,b)=>setMode(i,a,b)})
+  bind('mode-set','change',v=>setMode(+v,0,0))
+  bind('q-select','change',v=>setMode(i,+v,state.branch))
+  bind('mode-select','change',v=>setMode(i,state.q,+v))
+  bind('repeat','change',v=>{motion.rep=v.split('×').map(Number);motion.selected=[];render()})
+  bind('secondary','change',v=>{motion.secondary=v===''?null:+v;render()})
+  for(const [key,target] of [['mix','angle'],['shift','shift']]){
+    bind(key,'input',v=>$('#'+key+'-v').value=v+'°')
+    bind(key,'change',v=>{motion[target]=+v;render()})
+  }
+  for(const key of ['arrows','bonds','labels'])bind('show-'+key,'change',(v,e)=>{motion[key]=e.target.checked;motion.redraw=true})
+  for(const [key,unit] of [['amp',' Å'],['hz',' Hz'],['phase','°']])bind(key,'input',v=>{
+    if(key==='phase'){motion.playing=false;motion.phase=v*Math.PI/180;syncPlay()}else motion[key]=+v
+    $('#'+key+'-v').value=v+unit;motion.redraw=true
+  })
+  let last=performance.now(),handle=0
+  const tick=now=>{
+    if(motion.playing)motion.phase=(motion.phase+Math.min(.1,(now-last)/1000)*Math.PI*2*motion.hz)%(Math.PI*2)
+    last=now
+    if(motion.playing){
+      $('#phase').value=Math.floor(motion.phase*180/Math.PI);$('#phase-v').value=$('#phase').value+'°'
+    }
+    box.draw(motion.phase,motion.redraw);other?.draw(motion.phase,motion.redraw)
+    motion.redraw=false;handle=requestAnimationFrame(tick)
+  }
+  handle=requestAnimationFrame(tick)
+  disposePage=()=>{
+    cancelAnimationFrame(handle);box.dispose();other?.dispose()
+    const r=motion.recording
+    if(r){r.cancelled=true;if(r.state==='recording')r.stop()}
+  }
+}
+
+const analysisScope=x=>scope(x)&&!!x.demo===state.demo
+const toggleDemo=()=>state.batches.some(b=>b.demo)?tabbar('demoView',[['real','已读取'],['demo','演示']],state.demo?'demo':'real'):''
+const demoNotice=()=>state.demo?tip('当前是虚构演示数据，与真实计算分开。',true):''
+actions.demoView=v=>{
+  state.demo=v==='demo';state.scan=state.chart=state.activeBatch=state.scanKey=state.plotRange=state.fitIndex=undefined
+  state.trFilter={};state.trTab='values';render()
+}
+const inputNum=(value,unit)=>Number.isFinite(value)?fmt(value,6)+(unit==='1'?'':' '+unit):'—'
+const statusTag=st=>st==null?tag('待核对','warn'):st?tag('达到阈值','good'):tag('未达到','bad')
+function scanSets(s,k){
+  const [name,unit]=s.metrics[k]
+  return DB.scans.filter(x=>analysisScope(x)&&x.task===s.task&&x.metrics[k]?.[0]===name&&x.metrics[k]?.[1]===unit&&
+    x.scan===s.scan&&x.groupKey===s.groupKey)
+}
+function compareBasis(s,base){
+  const a=s.points.find(p=>!p.joint)?.params||{},b=base.points.find(p=>!p.joint)?.params||{}
+  const mask=[s.axis,base.axis]
+  return s.condition===base.condition&&Object.keys({...a,...b}).every(k=>mask.includes(k)||JSON.stringify(a[k])===JSON.stringify(b[k]))
+}
+function scanPanel(s,k,tol,form){
+  const [title,unit]=s.metrics[k],res=Physics.assess(s,k,tol,form)
+  const simple=res.rows.filter(r=>!r.p.joint)
+  const final=simple.at(-1),u=form==='abs'?unit:'%'
+  const sets=scanSets(s,k),siblings=sets.filter(x=>x.axis===s.axis&&(!s.scan?x===s:true))
+  const checks=siblings.map(x=>({s:x,...Physics.assess(x,k,tol,form)}))
+  const done=checks.filter(check=>check.stable===true).length
+  const ncomp=Math.max(1,...simple.map(r=>Array.isArray(r.p.values[k])?r.p.values[k].length:1))
+  const c={task:s.task,run:s.run,refs:uniq(simple.flatMap(r=>r.p.refs)),title:s.name+' · '+title,demo:!!s.demo,
+    evidence:s.points.map(p=>({id:p.id,params:p.params,source:p.run,notes:p.why})),file:s.file,
+    kind:'scan',xlabel:s.xlabel,ylabel:title+' ('+unit+')',x:simple.map(r=>r.p.x),
+    series:Array.from({length:ncomp},(_,i)=>({name:ncomp===1?title:'分量 '+(i+1),dots:true,
+      y:simple.map(r=>r.reason?null:Array.isArray(r.p.values[k])?r.p.values[k][i]:r.v)})),
+    note:'单因素可比段。'+(s.scope||'')+(tol?' 容差 '+tol+' '+u:' 未指定容差。')}
+  const extra=checks.length>1?panel('温度与载流子覆盖',table(['表内工况','档位','末档变化','三档首尾差','结论'],
+    checks.map(x=>[btn(x.s.condition||x.s.name,'pickScan',DB.scans.indexOf(x.s),'link'),x.rows.length,inputNum(x.rows.at(-1)?.d?.[form],u),
+      inputNum(x.drift?.[form],u),statusTag(x.stable)]))+tip('只比较同一物性和单位。未列出的工况无法推断。任一列缺档、失败或固定条件改变时，整组不予通过。')):''
+  const impacts=sets.filter(t=>compareBasis(t,s)).map(t=>{
+    const a=Physics.assess(t,k,tol,form)
+    const changes=a.rows.filter(x=>!x.reason&&!x.p.joint&&Number.isFinite(x.d?.[form]))
+    const max=changes.reduce((best,x)=>!best||x.d[form]>best.d[form]?x:best,null)
+    return {t,max,valid:!a.flags.filter(z=>z!=='尚未指定容差').length}
+  }).filter(v=>v.max&&v.valid).sort((a,b)=>b.max.d[form]-a.max.d[form])
+  const ranking=impacts.length>1?panel('各扫描的最大相邻变化',
+    table(['参数','对应档位','最大变化','已测区间'],impacts.map(({t,max})=>[btn(t.xlabel,'pickScan',DB.scans.indexOf(t),'link'),fmt(max.p.x),
+      inputNum(max.d[form],u),t.points.filter(p=>!p.joint).map(p=>fmt(p.x)).join(' → ')]))+
+    tip('按当前测试范围排序。不同扫描跨度会改变排名，不代表独立因果效应。')):''
+  const message=res.flags.length?res.flags.join('。')+'。':res.stable?(done===checks.length?
+    '末三档相邻变化和首尾差均满足所填容差，可考虑停止加密，仍需人工核对其他物性。':'本组满足阈值，其他工况仍有待核项。'):
+    '当前档位仍有明显漂移。建议先核对较敏感的条件，再决定是否补档。'
+  const confounded=res.rows.filter(r=>r.reason&&r.p.joint).length
+  const lastChange=final?.reason?null:final?.d
+  $('#scan-details').innerHTML=metrics(metric('末档绝对变化',fmt(lastChange?.abs,6),unit,'diff'),
+    metric('相对上一档',lastChange&&lastChange.percent!=null?fmt(lastChange.percent,5)+'%':'—','分母取上一档绝对值','chart'),
+    metric('末三档首尾差',res.flags.some(x=>x.includes('不可比'))?'—':fmt(res.drift?.[form]),u,'wave'),
+    metric('已达标工况',done+' / '+checks.length,'单独列出 '+confounded+' 项联合对照','check'))+
+    panel(title,'<div id="scan-plot"></div>'+tip(message,res.stable!==true||done<checks.length)+
+      '<p class="note">'+esc(s.scope)+' '+(ncomp>1?'差值取逐分量之差的最大绝对值。表格数值为绝对值最大的分量。':'')+'</p>',flow(statusTag(res.stable),chartTools('scan-plot')))+
+    panel('逐档核对',table(['档位',title,'相邻差值','相对变化','核时','检查','记录与依据'],res.rows.map((r,i)=>{
+      const p=r.p
+      return [btn(fmt(p.x),'scanPoint',i,'link')+(p.reuse?tag('复用'):''),fmt(r.v,9),fmt(r.d?.signed,6),r.d?.percent!=null?fmt(r.d.percent)+'%':'—',fmt(p.cost),
+        r.reason?tag(short(r.reason,52),'warn'):s.partial?muted('仅诊断'):r.pass==null?muted('基准或未设阈值'):statusTag(r.pass),
+        btn(short(p.id,36),'scanPoint',i,'link')]
+    })),btn('导出逐档表','scanExport','','tiny','down'))+extra+ranking+
+    '<div class="note">判据同时检查最后两个相邻差和末三档首尾漂移。百分比使用上一档最大绝对分量作分母，零分母留空。结果不触发停算或提交。</div>'
+  if(simple.some(r=>!r.reason))mountPlot('scan-plot',c,{height:330,onSelect:(i)=>actions.scanPoint(res.rows.indexOf(simple[i]))})
+  else $('#scan-plot').innerHTML=empty('暂无可连线的档位','核对下表中的输入、来源和状态。')
+  actions.scanPoint=v=>{
+    const r=res.rows[+v],p=r.p
+    show('档位 '+fmt(p.x)+' · '+short(p.id,55),lineage({task:s.task,run:p.run,refs:p.refs})+(r.reason?tip(r.reason,true):'')+
+      '<p class="mono">'+esc(JSON.stringify(p.values[k]??null))+'</p>'+
+      table(['固定项与自变量','原值'],Object.entries(p.params).map(([key,value])=>[esc(key),esc(value)])))
+  }
+  actions.scanExport=()=>exportCSV((s.demo?'演示-':'')+'收敛-'+title,[[s.xlabel,title+' '+unit,'相邻差','变化 %','三档判据','标记','来源','记录','核时'],
+    ...res.rows.map(r=>[r.p.x,r.v,r.d?.signed,r.d?.percent,res.stable==null?'待核对':res.stable,r.reason,r.p.id,r.p.run,r.p.cost])])
+}
+actions.pickScan=id=>{state.scan=+id;render()}
+views.scans=()=>{
+  const items=DB.scans.flatMap((s,i)=>analysisScope(s)?[[i,(s.task?nameOf(s.task)+' / ':'')+s.name]]:[])
+  const heading=header('收敛分析','逐档检查物性变化、联动参数与工况覆盖。阈值由你设定。',toggleDemo())+demoNotice()
+  if(!items.length){$('#content').innerHTML=heading+importEmpty('没有匹配的扫描数据');return}
+  if(!items.some(([i])=>i===state.scan))state.scan=items.find(([i])=>!DB.scans[i].partial)?.[0]??items[0][0]
+  const s=DB.scans[state.scan],choices=Object.entries(s.metrics).map(([k,[title,unit]])=>[k,title+' ('+unit+')'])
+  if(!choices.some(([k])=>k===state.scanKey))state.scanKey=choices[0][0]
+  const k=state.scanKey,form=state.scanForm||'abs'
+  const key=JSON.stringify([!!s.demo,s.task,s.scan,k,s.metrics[k],form])
+  state.tolerances??=new Map()
+  const tol=state.tolerances.get(key)
+  $('#content').innerHTML=heading+'<div class="toolbar">'+flow(
+    select('scan-list',items,state.scan,'扫描与工况','grow'),select('scan-key',choices,k,'物性'),
+    select('tol-type',[['abs','绝对差'],['percent','相对变化 %']],form,'判据'),
+    field('tol','容差',tol??'','type="number" min="0" step="any" placeholder="未指定"'),
+    btn('评估','assess','','primary','check'))+'</div><div id="scan-details"></div>'
+  bind('scan-list','change',actions.pickScan);bind('scan-key','change',v=>{state.scanKey=v;render()})
+  bind('tol-type','change',v=>{state.scanForm=v;render()})
+  actions.assess=()=>{
+    const val=$('#tol').value
+    if(!val){state.tolerances.delete(key);render();return}
+    const n=Physics.number(val)
+    if(n<=0)throw Error('容差须大于零')
+    state.tolerances.set(key,n);render()
+  }
+  bind('tol','keydown',(v,e)=>{if(e.key==='Enter')actions.assess()})
+  scanPanel(s,k,tol,form)
+}
+
+const trKeys=['batch','case','task','run','file','material','model','carrier','direction','basis','T','n','method','scatter','tau_kind','kl_method','point']
+const sameGroup=(rows,except)=>Physics.group(rows,r=>JSON.stringify(trKeys.filter(k=>!except.includes(k)).map(k=>r[k])))
+const asClass=r=>[r.material,r.case,r.method,r.carrier,r.direction].filter(Boolean).join(' / ')
+const trDesc=r=>asClass(r)+' · '+(r.T||'—')+' K · '+(r.n?tickLabel(r.n):'—')+' cm⁻³'
+const mName=k=>Physics.metrics[k].join(' · ')
+const goodData=r=>!r.reasons.length
+const readout=(r,k)=>inputNum(r.values[k],Physics.metrics[k][1])
+function pointDetail(i){
+  const r=state.tables[+i]
+  show('数据行 '+r.row+' · '+short(r.file,50),
+    '<h3>'+esc(trDesc(r))+'</h3>'+lineage(r)+
+    (r.reasons.length?tip(r.reasons.join('。'),true):tip('表内口径通过初筛，仍需核对原始证据、张量适用条件和计算方法。'))+
+    table(['属性','读数'],Object.entries(r.values).map(([k,v])=>[esc(Physics.metrics[k][0]),esc(readout(r,k))]))+
+    table(['条件','记录'],[['结构与模型',esc(r.model)],['坐标基准',esc(r.basis)],['温度 K',fmt(r.T)],['浓度 cm⁻³',fmt(r.n)],
+      ['散射项',esc(r.scatter)],['τ 定义',esc(r.tau_kind)],['κL 方法',esc(r.kl_method)],['求解状态',esc(r.status)],
+      ['逐态标识',esc(r.point)],['运行 / 求解 / 块 / 迭代 / 来源行',esc(r.solve)],['依据',esc(r.source)]]))
+}
+const rowLink=(r,label)=>btn(label||short(asClass(r),35)||'条目 '+r.row,'transportPoint',state.tables.indexOf(r),'link')
+function exportTransport(rows){
+  const fields=Object.keys(Physics.metrics)
+  exportCSV((state.demo?'演示-':'')+'输运诊断',[[...trKeys,'status','evidence','warnings',...fields.map(mName)],
+    ...rows.map(r=>[...trKeys.map(k=>r[k]),r.status,r.source,r.reasons.join('；'),...fields.map(k=>r.values[k])])])
+}
+function trControls(data){
+  state.trFilter??={}
+  const fields=[['batch','数据表'],['material','材料'],['method','方法'],['carrier','通道'],['direction','方向'],['T','温度 K'],['n','浓度 cm⁻³']]
+  const sets=fields.map(([k,name])=>{
+    const vals=uniq(data.map(r=>r[k]).filter(x=>x!=null&&x!==''))
+    if(!vals.some(v=>String(v)===state.trFilter[k]))state.trFilter[k]=''
+    if(typeof vals[0]==='number')vals.sort((a,b)=>a-b)
+    return select('tr-'+k,[['','全部'],...vals.map(v=>[v,k==='batch'?'#'+v+' '+data.find(r=>r.batch===v).file:k==='n'?tickLabel(v):v])],state.trFilter[k],name,k==='batch'?'grow':'')
+  })
+  const rows=data.filter(r=>fields.every(([k])=>!state.trFilter[k]||String(r[k])===state.trFilter[k]))
+  const control='<div class="toolbar">'+flow(...sets,btn('清空筛选','trReset','','','reset'))+'</div>'
+  return {rows,control,bindAll(){
+    for(const [k] of fields)bind('tr-'+k,'change',v=>{state.trFilter[k]=v;state.trPage=0;state.trA=state.trB=undefined;render()})
+  }}
+}
+function trValues(rows,root){
+  const metrics=Object.keys(Physics.metrics).filter(k=>rows.some(r=>Number.isFinite(r.values[k])))
+  if(!metrics.includes(state.trMetric))state.trMetric=metrics.includes('zt')?'zt':metrics.includes('mu')?'mu':metrics[0]
+  const key=state.trMetric,x=state.trAxis||'T'
+  const valid=rows.filter(r=>goodData(r)&&Number.isFinite(r.values[key]))
+  const groups=[...sameGroup(valid,[x]).values()].map(group=>[...group].sort((a,b)=>a[x]-b[x]))
+  const i=groups[state.trGroup]?state.trGroup:0,group=groups[i]||[]
+  const label=r=>[asClass(r),x==='T'?tickLabel(r.n)+' cm⁻³':r.T+' K',r.scatter,r.point,'#'+r.batch].filter(Boolean).join(' · ')
+  const tool=flow(select('tr-metric',metrics.map(k=>[k,mName(k)]),key,'指标'),
+    select('tr-axis',[['T','温度 K'],['n','log₁₀ 浓度 cm⁻³']],x,'横轴'),
+    groups.length?select('tr-group',groups.map((g,j)=>[j,label(g[0])]),i,'固定工况','grow'):'')
+  const excluded=rows.filter(r=>r.reasons.length)
+  const page=Math.min(state.trPage||0,Math.floor((rows.length-1)/40)),start=page*40
+  const next=flow(btn('上页','trPage',Math.max(page-1,0),'tiny'),muted((start+1)+'–'+Math.min(start+40,rows.length)+' / '+rows.length),btn('下页','trPage',page+1,'tiny'))
+  const fixed=['S','sigma','PF','mu','tau','ke','kl','total','zt']
+  const cols=uniq([key,...fixed,...metrics]).filter(k=>metrics.includes(k))
+  root.innerHTML=panel('输运趋势',tool+(group.length?'<div id="tr-plot"></div>'+lineage(group[0]):tip('当前指标缺少已核对的同工况读数。可在下表查看原始量与原因。',true))+
+    '<p class="note">按同一文件、序列、材料、模型、方法、散射与坐标基准分组。输入时应保持方向和温度一致，单点只画散点。</p>',group.length?chartTools('tr-plot'):'')+
+    panel('数据与计算结果',flow(tag('表内通过 '+(rows.length-excluded.length),'good'),tag('仅诊断 '+excluded.length,excluded.length?'warn':''),
+      btn('导出筛选结果','trExport','','tiny','down'))+
+      table(['方法 / 方向','T (K)','n (cm⁻³)',...cols.map(mName),'条件与证据'],rows.slice(start,start+40).map(r=>[
+        rowLink(r),fmt(r.T),r.n?tickLabel(r.n):'—',...cols.map(k=>fmt(r.values[k],6)),
+        r.reasons.length?rowLink(r,'待核 · '+short(r.reasons[0],32)):tag('表内通过','good')]),'wide-table'),next)+
+    tip('按标量或可独立处理的对角分量计算。PF = S²σ，开路 κe = 闭路 κe − PF × T，ZT = PF × T / (κe + κL)。功率因子显示为 mW/(m·K²)，计算用 W/(m·K²)。不从逐态寿命直接推输运 τ。')
+  if(group.length){
+    const r=group[0],c={task:r.task,run:r.run,file:r.file,demo:r.demo,refs:r.refs,kind:'transport',title:Physics.metrics[key][0]+' · '+label(r),
+      series:[{name:Physics.metrics[key][0],dots:true,y:group.map(a=>a.values[key])}],x:group.map(a=>x==='T'?a.T:Math.log10(a.n)),
+      xlabel:x==='T'?'温度 (K)':'log₁₀(n / cm⁻³)',ylabel:mName(key),evidence:group.map(a=>({row:a.row,source:a.source,model:a.model,T:a.T,n:a.n}))}
+    mountPlot('tr-plot',c,{height:310,noLegend:true,onSelect:n=>pointDetail(state.tables.indexOf(group[n]))})
+  }
+  bind('tr-metric','change',v=>{state.trMetric=v;state.trGroup=0;render()})
+  bind('tr-axis','change',v=>{state.trAxis=v;state.trGroup=0;render()})
+  bind('tr-group','change',v=>{state.trGroup=+v;render()})
+}
+function trOptima(rows,root){
+  const picks=Physics.optima(rows)
+  const maxima=picks.length?panel('各序列的最高采样 ZT',table(['分组','温度 K','浓度 cm⁻³','ZT','样本数','覆盖范围'],
+    picks.map(({best:r,count,tBoundary,nBoundary})=>[rowLink(r),fmt(r.T),tickLabel(r.n),fmt(r.values.zt),count,
+      tBoundary||nBoundary?tag([tBoundary?'温度':'',nBoundary?'浓度':''].filter(Boolean).join('、')+'触边或不足','warn'):tag('内点','good')]))+
+      tip('仅比较筛选后的离散样本，未外推。边界检查在相同浓度下看温度、相同温度下看浓度。请核对缺档。')):tip('无可比的 ZT。请提供相同工况下的 S、σ、开路 κe 和 CONV κL。',true)
+  const data=rows.filter(goodData)
+  const directions=[]
+  for(const g of sameGroup(data,['direction']).values()){
+    const r=g[0]
+    if(!['xx','yy','zz'].every(k=>g.some(x=>x.direction===k)))continue
+    for(const k of ['mu','sigma','PF','kl','ke','zt']){
+      const y=['xx','yy','zz'].map(axis=>g.find(x=>x.direction===axis).values[k])
+      if(!y.every(x=>x>0))continue
+      directions.push([rowLink(r,[r.case,r.method,r.T+' K',tickLabel(r.n),r.carrier].join(' · ')),esc(mName(k)),...y.map(x=>fmt(x)),fmt(Math.max(...y)/Math.min(...y))])
+    }
+  }
+  root.innerHTML=maxima+panel('各向异性',directions.length?table(['工况','指标','xx','yy','zz','最大 / 最小'],directions):
+    tip('需提供同一模型、坐标基准、序列和工况下的 xx、yy、zz 正值。平均值与对角化主值不参与。'))
+}
+function trCompare(rows,root){
+  const choices=rows.map((r,i)=>[i,'#'+r.batch+'/'+r.row+' '+trDesc(r)])
+  const a=rows[state.trA]||rows.find(r=>goodData(r)&&Number.isFinite(r.values.mu))||rows[0]
+  const b=rows[state.trB]||rows.find(r=>r.method!==a.method&&goodData(r)&&!Physics.mismatches(a,r,[...Physics.conditions,'basis']).length)||rows.find(r=>r!==a)||a
+  const diff=Physics.mismatches(a,b,[...Physics.conditions,'basis'])
+  if(a===b)diff.push('两侧相同记录')
+  if(!goodData(a)||!goodData(b))diff.push('数据状态或来源待查')
+  const fields=Object.keys(Physics.metrics).filter(k=>Number.isFinite(a.values[k])||Number.isFinite(b.values[k]))
+  const compare=fields.map(k=>{
+    const why=[...diff]
+    if(['tau','sigma_tau'].includes(k)||(['sigma','PF','ke','closed','total','zt'].includes(k)&&(a.tau_kind||b.tau_kind)))
+      why.push(...Physics.mismatches(a,b,['tau_kind']))
+    if(['rate','lifetime'].includes(k))why.push(...Physics.mismatches(a,b,['point']))
+    if(['kl','total','zt'].includes(k))why.push(...Physics.mismatches(a,b,['kl_method']))
+    const d=why.length?null:Physics.delta(b.values[k],a.values[k])
+    return [esc(mName(k)),fmt(a.values[k]),fmt(b.values[k]),fmt(d?.signed),d?.percent!=null?fmt(d.percent)+'%':'—',
+      why.length?tag(short(why.join('、'),42),'warn'):d?tag('同工况','good'):tag('缺对应量')]
+  })
+  root.innerHTML=panel('方法与工况对照',flow(select('tr-a',choices,rows.indexOf(a),'基准 A','grow'),select('tr-b',choices,rows.indexOf(b),'对照 B','grow'))+
+    table(['计算条件','A','B'],[['方法','method'],['结构与模型','model'],['散射','scatter'],['坐标','basis'],['τ 定义','tau_kind'],['κL 来源','kl_method'],['逐态标识','point']].map(([s,k])=>[s,esc(a[k]||'—'),esc(b[k]||'—')]))+
+    flow(rowLink(a,'查看 A 的来源'),rowLink(b,'查看 B 的来源'))+
+    (diff.length?tip('暂停计算差值。'+diff.join('、'),true):tip('只作同工况的数值对照。方法、散射范围或 τ 定义不同时，需结合各自假设解释。'))+
+    table(['指标','A','B','B − A','相对变化','口径'],compare))
+  bind('tr-a','change',v=>{state.trA=+v;render()})
+  bind('tr-b','change',v=>{state.trB=+v;render()})
+}
+function trScatter(rows,root){
+  const valid=rows.filter(r=>goodData(r)&&r.point&&r.scatter&&Number.isFinite(r.values.rate))
+  const list=[]
+  for(const data of sameGroup(valid,['scatter']).values()){
+    for(const r of data)list.push([rowLink(r),fmt(r.T),esc(r.point),esc(r.scatter),fmt(r.values.rate,7),fmt(r.values.lifetime),esc(r.source)])
+  }
+  root.innerHTML=panel('逐态散射与寿命',list.length?table(['工况','T (K)','状态','机制','散射率 (s⁻¹)','倒数 (fs)','依据'],list):tip('缺少已核对的逐态数据。下载散射分解模板，提供 state_id、机制和 s⁻¹ 单位的散射率。'))+
+    tip('只对显式给定的逐态散射率取倒数。未把不同机制自动相加，未把谱线展宽当作散射率，未与迁移率反推的 τ 混用。')
+}
+
+function trFits(root){
+  const data=state.fits.filter(analysisScope)
+  if(!data.length){root.innerHTML=importEmpty('暂无应变或有效质量数据');return}
+  const item=data[state.fitIndex]||data[0]
+  root.innerHTML=panel('拟合结果',select('fit-choice',data.map((f,i)=>[i,f.name+' · '+f.plots[0].title]),data.indexOf(item),'拟合序列')+
+    metrics(...Object.entries(item.outputs).map(([k,v])=>metric(k,fmt(v,7),'模型下的估计值','chart')))+lineage(item)+tip(item.notes.join(' ')))+
+    item.plots.map((p,i)=>panel(p.title,flow(tag('R² '+fmt(p.fit.r2,7)),tag('RMSE '+fmt(p.fit.rmse,6)+' eV'),tag('升幂系数 '+p.fit.coeff.map(v=>fmt(v,7)).join(', ')))+
+      '<div id="fit-'+i+'"></div>'+table([p.xlabel,p.ylabel,'拟合值 (eV)','残差 (eV)','出处'],p.x.map((x,j)=>[fmt(x),fmt(p.y[j],9),fmt(p.fit.fitted[j],9),fmt(p.y[j]-p.fit.fitted[j]),esc(item.evidence[j])])),chartTools('fit-'+i))).join('')
+  for(const [i,p] of item.plots.entries()){
+    const c={...item,kind:'fit',title:p.title+' · '+item.name,x:p.x,xlabel:p.xlabel,ylabel:p.ylabel,
+      series:[{name:'实测',scatter:true,size:5,y:p.y},{name:'拟合采样',dash:true,y:p.fit.fitted}]}
+    mountPlot('fit-'+i,c,{height:290})
+  }
+  bind('fit-choice','change',v=>{state.fitIndex=+v;render()})
+}
+function trValleys(root){
+  const data=state.valleys.filter(analysisScope)
+  if(!data.length){root.innerHTML=importEmpty('尚未导入不等价能谷与重数');return}
+  root.innerHTML=panel('能谷简并度',flow(field('valley-window','带边能窗 (meV)',state.valleyTol??'','type="number" min="0" step="any" placeholder="需指定"'),btn('统计','valleys','','primary'))+
+    tip('仅对已去重的不等价谷按输入的对称重数计数，不含自旋。n 取最低能量，p 取最高能量。高对称路径重复出现的带边点不能证明全区简并度。'))+
+    data.map(s=>panel(s.name,table(['能谷','倒格分数坐标','能量 eV','距带边 meV','重数','计入','证据'],s.entries.map(r=>[
+      esc(r.id),esc(vectorText(r.k)),fmt(r.energy,8),fmt(r.delta,7),r.g,state.valleyTol==null?'—':r.delta<=state.valleyTol+1e-9?tag('是','good'):'否',esc(r.source)]))+lineage(s),
+      tag(state.valleyTol==null?'待设能窗':'总重数 '+s.entries.reduce((v,r)=>v+(r.delta<=state.valleyTol+1e-9?r.g:0),0)))).join('')
+}
+Object.assign(actions,{
+  trPage(id){state.trPage=+id;render()},trExport(){exportTransport(state.filteredRows)},
+  trReset(){state.trFilter={};state.trA=state.trB=state.trGroup=state.trPage=undefined;render()},
+  transportPoint:pointDetail,trTab(k){state.trTab=k;render()},
+  valleys(){const n=Physics.number($('#valley-window').value);if(n<0)throw Error('能窗应为非负');state.valleyTol=n;render()}
+})
+views.transport=()=>{
+  const data=state.tables.filter(analysisScope)
+  state.trTab??=data.length?'values':state.fits.some(analysisScope)?'fits':state.valleys.some(analysisScope)?'valleys':'values'
+  const kind=state.trTab
+  const heading=header('输运分析','对齐温度、方向、浓度、散射范围与弛豫时间定义，保留原表和核算值。',toggleDemo())+demoNotice()
+  const tabs=tabbar('trTab',[['values','物性与 ZT'],['opt','最优点与各向异性'],['compare','方法对照'],['scatter','散射机制'],['fits','质量与形变势'],['valleys','能谷简并']],kind)
+  const {control,rows,bindAll}=trControls(data)
+  state.filteredRows=rows
+  $('#content').innerHTML=heading+'<div class="subnav">'+tabs+'</div>'+(!['fits','valleys'].includes(kind)&&data.length?control:'')+'<div id="tr-content"></div>'
+  const root=$('#tr-content')
+  if(kind==='fits')return trFits(root)
+  if(kind==='valleys')return trValleys(root)
+  bindAll()
+  if(!data.length){
+    root.innerHTML=importEmpty('尚未导入输运结果')+panel('支持的结果',table(['类型','可读取内容','标准表'],[
+      ['DP 与 EPW','迁移率、τ、SERTA / IBTE 末轮与历史块',btn('输运模板','template','transport','link')],
+      ['BoltzTraP','Seebeck、σ/τ、σ、功率因子、开闭路 κe',btn('输运模板','template','transport','link')],
+      ['ShengBTE','CONV / RTA 和累积曲线见科研图谱。合成 ZT 需核对 CONV 来源。',btn('科研图谱','go','charts','link')],
+      ['拟合与能谷','局部能带曲率、应变与形变势、等价谷重数',flow(btn('质量','template','mass','link'),btn('应变','template','strain','link'),btn('能谷','template','valleys','link'))]
+    ]));return
+  }
+  if(!rows.length){root.innerHTML=empty('没有匹配的工况','请检查筛选条件。',btn('清空筛选','trReset'));return}
+  ;({values:trValues,opt:trOptima,compare:trCompare,scatter:trScatter})[kind](rows,root)
+}
+
+const displayStates={reserved:'已预留',submitting:'提交中',unknown:'回执待查',queued:'排队中',running:'运行中',ended:'程序结束',
+  technical:'技术验收',scientific:'科学验收',accepted:'独立复核',failed:'失败',abandoned:'放弃',rejected:'退回',invalidated:'失效'}
+const pending=['reserved','submitting','queued','running','unknown']
+const failStates=['failed','rejected']
+const isActive=j=>pending.includes(j.state)
+const stateTag=s=>tag(displayStates[s]||'未匹配',failStates.includes(s)||s==='invalidated'?'bad':pending.includes(s)?'warn':['technical','scientific','accepted'].includes(s)?'good':'')
+const dateText=s=>{
+  if(!s||!Number.isFinite(Date.parse(s)))return '未知'
+  const d=new Date(s)
+  return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16).replace('T',' ')
+}
+const stampValue=s=>esc(dateText(s))
+const newest=arr=>[...arr].sort((a,b)=>(b.updated||'').localeCompare(a.updated||''))
+const totalOf=(items,get)=>items.reduce((a,r)=>a+(get(r)||0),0)
+const labelRun=r=>nameOf(r.task)+' / '+shortRun(r)
+const searchInput=(id,placeholder,value='')=>'<label class="search">'+icon('search')+'<input type="search" id="'+id+'" placeholder="'+esc(placeholder)+'" aria-label="'+esc(placeholder)+'" value="'+esc(value)+'"></label>'
+const allAlerts=()=>tasks().flatMap(t=>t.alerts.map(v=>({...v,task:t.key})))
+const allIssues=r=>r.issue_ids.map(id=>DB.problems.find(p=>p.id===id)||{id})
+const checkTag=s=>tag(s,s==='一致'?'good':s.endsWith('变化')?'bad':'warn')
+function shortAlerts(items){
+  return items.map(v=>{
+    const r=taskOf(v.task)?.runs.find(r=>r.key===v.run)
+    return '<div class="alert-row"><span class="attention">'+icon('alert',16)+'</span><div>'+esc(v.text)+'<div class="meta">'+esc(nameOf(v.task))+' · '+(r?runBtn(r):source(v.source))+'</div></div></div>'
+  }).join('')||tip('未发现已覆盖类型的冲突。')
+}
+function projectCard(t){
+  const active=t.jobs.filter(isActive),records=t.runs.length
+  const groups=[['待查或排队',active.length,'#dca254'],['结束与验收',t.jobs.filter(j=>['ended','technical','scientific','accepted'].includes(j.state)).length,'#14877e'],
+    ['失败或退回',t.jobs.filter(j=>failStates.includes(j.state)).length,'#d8746a'],['其他',t.jobs.filter(j=>['abandoned','invalidated'].includes(j.state)).length,'#b6c5cf']]
+  return '<article class="project">'+
+    '<div class="spread"><div class="row-key"><span class="round-icon">'+icon('atom',22)+'</span><div><h3>'+esc(t.material)+'</h3>'+muted(t.method+' / '+t.name)+'</div></div>'+btn('查看记录','task',t.key,'tiny','arrow')+'</div>'+
+    '<p class="task-text">'+esc(short(t.status,122))+'</p>'+
+    '<div class="breakdown">'+groups.map(([label,value,color])=>'<div style="width:'+(100*value/(t.jobs.length||1))+'%;background:'+color+'" title="'+label+' '+value+'"></div>').join('')+'</div>'+
+    '<div class="legend">'+groups.map(([label,value,color])=>'<span><i style="background:'+color+'"></i>'+label+' '+value+'</span>').join('')+'</div>'+
+    '<div class="spread footer-line">'+muted('最近记录 '+time(t.latest)+' · '+records+' 份')+
+    flow(...t.refs.filter(i=>['STATUS.md','TASK.md'].includes(fileName(i))).map(i=>source(i)))+'</div></article>'
+}
+views.home=()=>{
+  const items=tasks(),runs=getRuns(),jobs=getJobs(),alerts=allAlerts()
+  const mats=uniq(items.map(t=>t.material)),figs=DB.charts.filter(c=>scope(c)&&!c.demo),g=figs[0]
+  const heading=header('项目总览','从本机记录追踪计算进度、数据来源和需要核对的差异。',btn('查看关系','relations','','','graph'))
+  const stats=metrics(metric('材料与任务',mats.length+' / '+items.length,'本地任务目录','stack'),
+    metric('计算记录',runs.length,'分类快照 '+jobs.length+' 行','runs'),
+    metric('快照中待跟进',jobs.filter(isActive).length,'含排队、运行和回执待查','clock'),
+    metric('需要核对',alerts.length,'记录与快照提示','alert'))
+  const figure=g?panel(g.title,'<div id="preview"></div><div class="spread">'+muted(g.ylabel+' · '+g.x.length+' 点')+btn('打开图谱','figure',DB.charts.indexOf(g),'link','arrow')+'</div>',
+    tag(nameOf(g.task))):panel('本地分析',flow(btn('科研图谱','go','charts','','chart'),btn('声子振动','go','modes','','atom'),btn('输运分析','go','transport','','stack')))
+  const recent=panel('最近更新',table(['计算记录','分类状态','修改时间'],newest(runs).slice(0,6).map(r=>[
+    runBtn(r,short(labelRun(r),46)),stateTag(r.state),esc(time(r.updated))])),btn('全部记录','go','runs','link','arrow'))
+  const tasksHTML='<div class="panel projects"><div class="panel-title"><h3>计算任务</h3>'+btn('作业监控','go','monitor','link','monitor')+'</div>'+items.map(projectCard).join('')+'</div>'
+  const alertHTML=panel('需要核对',shortAlerts(alerts.slice(0,3)),btn('全部 '+alerts.length,'alerts','','link','arrow'))
+  $('#content').innerHTML=heading+(DB.tasks.length?stats+'<div class="overview"><div class="stack">'+tasksHTML+recent+'</div><div class="stack">'+figure+alertHTML+
+    panel('记录时间','<div class="spread">总览生成'+muted(dateText(DB.snapshot))+'</div>'+items.map(t=>'<div class="spread">'+esc(t.name)+' 分类页'+muted(t.snapshot.map(dateText).join(' / ')||'未知')+'</div>').join('')+
+      '<p class="note">读取本地台账快照和 RUN 文件，未连接服务器。文件修改时间只能提示可能的滞后。</p>')+'</div></div>':
+    '<div class="stack">'+tip('当前为独立分析模式。可通过 --root 读取项目记录。')+figure+importEmpty('导入数据开始分析')+'</div>')+
+    (DB.issues.length?flow(btn('读取提示 · '+DB.issues.length,'issues','','','info')):'')
+  if(g)mountPlot('preview',g,{width:508,height:253,compact:true,noLegend:true,onSelect:()=>actions.figure(DB.charts.indexOf(g))})
+}
+function paramsTable(r){
+  const p=r.params
+  const keys=uniq(['plan','input','observed'].flatMap(k=>Object.keys(p[k]))).sort()
+  const cell=v=>v==null?muted('—'):'<code>'+esc(v)+'</code>'
+  return keys.length?table(['参数','参数卡','输入','输出回显'],keys.map(k=>[esc(k)+(p.mismatch.includes(k)?tag('有差异','warn'):''),cell(p.plan[k]),cell(p.input[k]),cell(p.observed[k])])):
+    tip('本次记录未发现可规范化的参数。请通过来源文件核对。')
+}
+function relatives(r){
+  const t=taskOf(r.task)
+  return [t.runs.filter(x=>r.links.includes(x.key)),t.runs.filter(x=>x.links.includes(r.key))]
+}
+function linked(r){
+  const [up,down]=relatives(r)
+  const buttons=vs=>vs.length?vs.map(v=>runBtn(v,shortRun(v),'chip')).join(''):muted('未定位')
+  return '<div class="chain"><div><small>引用的记录</small>'+buttons(up)+'</div>'+icon('arrow')+'<div><small>当前记录</small><b>'+esc(shortRun(r))+'</b></div>'+icon('arrow')+'<div><small>指向本次的记录</small>'+buttons(down)+'</div></div>'+
+    '<p class="note">来自清单路径和记录内的相对链接。引用也可能是对照或历史说明，是否存在实际数据依赖需核对原件。</p>'
+}
+function checks(r){
+  const probs=allIssues(r)
+  const list=r.checks
+  return (list.length?table(['文件或路径','本次比对','依据'],list.map(c=>[
+    c.source!=null?source(c.source,short(c.path,90)):esc(c.path),checkTag(c.check),source(c.manifest)])):tip('没有可解析的摘要清单。不能据此确认来源完整性。'))+
+    (probs.length?'<h3>问题与反馈</h3>'+flow(...probs.map(p=>p.source!=null?source(p.source,p.id+' '+p.name):tag(p.id))):'')+
+    '<h3>关联文件</h3>'+refs(r.refs)
+}
+function stages(r){
+  const order=['ended','technical','scientific','accepted'],idx=order.indexOf(r.state)
+  return '<div class="stages">'+order.map((s,i)=>'<span class="'+(idx>=i?'done':'')+'">'+icon(idx>=i?'check':'clock',15)+displayStates[s]+'</span>').join('')+'</div>'+
+    '<p class="note">按本地分类页记录显示验收阶段。'+(r.exit!=null?'退出码 '+r.exit+'。':'未定位退出码。')+(r.params.program_end==null?'未定位程序结束标志。':r.params.program_end?'见程序结束标志。':'未见程序结束标志。')+' 不在工作台重新签核。</p>'
+}
+function showRun(id){
+  const r=DB.runs[+id]
+  if(!r)return
+  const plots=DB.charts.flatMap((c,i)=>r.key===c.run&&r.task===c.task?[btn(c.title,'figure',i,'chip','chart')]:[])
+  const modes=DB.modes.flatMap((m,i)=>r.key===m.run&&r.task===m.task?[btn('振型 '+m.points.length+' q','toMode',i+'|0|0','chip','atom')]:[])
+  const scan=DB.scans.flatMap((s,i)=>r.task===s.task&&s.points.some(p=>p.run===r.key)?[btn(s.xlabel,'fromRunScan',i,'chip','wave')]:[])
+  const message=r.error?tip('首条线索 · '+r.error.type+' '+(r.error.marker||'')+(r.error.line?' · 第 '+r.error.line+' 行':''),true)+source(r.error.source):''
+  show(labelRun(r),
+    flow(stateTag(r.state),tag(r.job||'未定位作业号'),tag(dateText(r.updated)),source(r.source,'打开记录'),btn('对比参数','compareRun',r.index,'tiny','diff'),
+      btn('来源 JSON','runExport',r.index,'tiny','down'))+'<h3>'+esc(r.title)+'</h3><p>'+esc(r.summary)+'</p>'+stages(r)+
+    (r.stale?tip('关联来源可能失效，暂停引用并核查下游。',true):'')+r.notes.map(n=>tip(n,true)).join('')+message+
+    flow(...plots,...modes,...scan)+'<h3>上下游关系</h3>'+linked(r)+
+    '<details><summary>参数卡、输入和回显</summary>'+paramsTable(r)+'</details><details open><summary>来源与清单 · '+r.checks.length+' 项</summary>'+checks(r)+'</details>')
+}
+function showSource(v){
+  const i=+v,f=DB.files[i]
+  if(!f)return
+  const runs=DB.runs.filter(r=>r.refs.includes(i)||r.checks.some(c=>c.source===i||c.manifest===i))
+  const plots=DB.charts.flatMap((c,j)=>c.refs?.includes(i)?[btn(c.title,'figure',j,'chip','chart')]:[])
+  const modes=DB.modes.flatMap((m,j)=>{
+    const a=m.points.findIndex(p=>p.source===i)
+    return m.refs?.includes(i)||a>=0?[btn('打开振型 · '+nameOf(m.task),'toMode',j+'|'+Math.max(a,0)+'|0','chip','atom')]:[]
+  })
+  const scans=DB.scans.flatMap((s,j)=>s.points.some(p=>p.refs.includes(i))?[btn(s.name,'fromRunScan',j,'chip','wave')]:[])
+  const tables=state.batches.filter(b=>b.refs.includes(i)).map(b=>btn(b.name,'lastBatch',b.batch,'chip'))
+  const href=f.manual?'':localURI(i),path=f.manual?f.path:decodeURIComponent(href).replace(/^file:\/\/\//,'')
+  const open=f.open&&href.startsWith('file:///')?'<a class="btn primary" rel="noopener noreferrer" target="_blank" href="'+esc(href)+'">'+icon('open')+'打开原件</a>':''
+  show(fileName(i),'<div class="filepath">'+esc(path)+'</div>'+flow(open,f.manual?tag('临时导入'):btn('复制路径','copy',v,'','copy'),tag(bytes(f.size)),tag(dateText(f.modified)))+
+    (f.conflict?tip('摘要或长度冲突，请查原件。',true):'')+
+    '<h3>SHA-256</h3><div class="filepath">'+esc(f.sha256||'只登记路径和大小，未计算摘要')+'</div>'+
+    '<h3>关联图表和数据</h3>'+((plots.length+modes.length+scans.length+tables.length)?flow(...plots,...modes,...scans,...tables):muted('未发现直接关联图表'))+
+    '<h3>相关计算记录</h3>'+(runs.length?flow(...runs.map(r=>runBtn(r,labelRun(r),'chip'))):muted('未定位直接关联尝试'))+
+    '<p class="note">来源路径和摘要以生成快照时为准。若本地文件移动或更新，请重新生成核查。可执行文件仅展示路径。</p>')
+}
+
+const stateOptions=items=>[['','全部'],...uniq(items.map(v=>v.state||'unset')).map(s=>[s,displayStates[s]||'未匹配'])]
+function filterTable({id,title,fields,headers,renderRow,placeholder,rows,search,match=()=>true,tools='',limit=35}){
+  const target=document.getElementById(id)
+  const saved=state[id]||{}
+  const opts=fields.map(([key,label,values])=>select(key,values,saved[key]||'',label))
+  target.innerHTML=panel(title,flow(searchInput(id+'-search',placeholder,saved.term),...opts,tools)+'<div id="'+id+'-table"></div>')
+  let page=saved.page||0
+  function update(){
+    const word=$('#'+id+'-search').value.toLowerCase().trim()
+    const data=Object.fromEntries(fields.map(([k])=>[k,document.getElementById(k).value]))
+    const items=rows.filter(r=>(!word||search(r).toLowerCase().includes(word))&&match(r,data))
+    page=Math.max(0,Math.min(page,Math.ceil(items.length/limit)-1))
+    state[id]={...data,term:word,page}
+    const current=items.slice(page*limit,page*limit+limit)
+    const control=flow(muted(items.length+' 项　'+(page+1)+' / '+Math.max(1,Math.ceil(items.length/limit))+' 页'),'<span class="spacer"></span>',
+      btn('上页',id+'-next',-1,'tiny'),btn('下页',id+'-next',1,'tiny'))
+    $('#'+id+'-table').innerHTML=items.length?table(headers,current.map(renderRow))+control:empty('没有匹配的记录','可修改关键词或筛选条件。')
+    actions[id+'-csv']=()=>exportCSV(title,[headers,...items.map(r=>renderRow(r).map(cell=>{
+      const element=document.createElement('template');element.innerHTML=cell??''
+      return element.content.textContent.trim()
+    }))])
+  }
+  actions[id+'-next']=delta=>{page+=Number(delta);update()}
+  const reset=()=>{page=0;update()}
+  bind(id+'-search','input',reset)
+  for(const [key] of fields)bind(key,'change',reset)
+  update()
+}
+function relations(){
+  const groups=tasks().map(t=>{
+    const rows=t.runs.filter(r=>r.links.length).map(r=>[runBtn(r),flow(...r.links.map(k=>runBtn(t.runs.find(x=>x.key===k),'','chip'))),r.stale?tag('待重新核查','bad'):muted('见原记录')])
+    return panel(t.name,rows.length?table(['本次','引用或依赖','影响'],rows):tip('未找到可解析的引用边。'))
+  })
+  show('计算上下游关系',tip('仅展示同一任务内从记录链接和清单路径定位的关联。可能含对照记录，需查看原件确认依赖方向。')+groups.join(''))
+}
+Object.assign(actions,{
+  source:showSource,run:showRun,relations,alerts(){show('需核对的记录',shortAlerts(allAlerts()))},
+  task(id){state.task=id;state.runList={};state.a=state.b=state.chart=state.modeIndex=state.q=state.branch=undefined
+    Object.assign(motion,{secondary:null,selected:[],rep:[1,1,1],compare:null});go('runs')},
+  runExport(i){const r=DB.runs[+i];exportJSON(shortRun(r)+'-来源',provenance(r.task,r.key,r.refs))},
+  compareRun(i){state.a=+i;state.b=undefined;go('diff')},
+  fromRunScan(id){state.scan=+id;state.demo=!!DB.scans[+id].demo;state.scanKey=undefined;go('scans')}
+})
+views.runs=()=>{
+  const runs=newest(getRuns())
+  $('#content').innerHTML=header('计算记录','以本地每份 RUN 或结果说明为一条记录，点开可定位输入、输出、参数与问题。',flow(btn('上下游','relations','','','graph'),btn('参数对比','go','diff','primary','diff')))+
+    metrics(...[['ended','程序结束'],['technical','技术验收'],['scientific','科学验收'],['accepted','独立复核']].map(([key,title])=>metric(title,runs.filter(r=>r.state===key).length,'当前分类 · 互斥计数',key==='ended'?'clock':'check')))+
+    '<div id="runList"></div>'
+  filterTable({id:'runList',title:'尝试与派生结果',placeholder:'搜索任务、作业号或参数',rows:runs,
+    fields:[['run-state','记录状态',stateOptions(runs)],['run-step','阶段',[['','全部'],...uniq(runs.map(r=>r.step)).sort().map(x=>[x,x])]]],
+    headers:['任务与尝试','作业号','验收记录','退出码','问题 / 提示','最近记录','操作'],
+    search:r=>[labelRun(r),r.title,r.job,r.summary,...r.issue_ids,JSON.stringify(r.params)].join(' '),
+    match:(r,q)=>(!q['run-state']||(r.state||'unset')===q['run-state'])&&(!q['run-step']||q['run-step']===r.step),
+    renderRow:r=>[runBtn(r,short(labelRun(r),53)),esc(r.job||'—'),stateTag(r.state),r.exit??'—',r.stale?tag('来源变化','bad'):r.error?tag(r.error.type,'warn'):
+      r.notes.length?tag(r.notes.length+' 个提示','warn'):esc(r.issue_ids.join(', ')||'—'),esc(time(r.updated)),btn('对比','compareRun',r.index,'tiny')],
+    tools:btn('CSV','runList-csv','','tiny','down')})
+}
+const layerNames={plan:'参数卡',input:'实际输入',observed:'输出回显'}
+function parameterDiff(a,b){
+  const result=[]
+  for(const key of Object.keys(layerNames)){
+    const left=a.params[key],right=b.params[key]
+    for(const k of uniq([...Object.keys(left),...Object.keys(right)]).sort()){
+      const x=Object.hasOwn(left,k)?left[k]:null,y=Object.hasOwn(right,k)?right[k]:null
+      result.push({layer:key,key:k,x,y,flag:x==null||y==null?'缺一侧':x===y?'相同':'变化'})
+    }
+  }
+  return result
+}
+views.diff=()=>{
+  const items=newest(getRuns())
+  const title=header('参数对比','同一层对比两次尝试，参数卡、实际输入和输出回显单独展示。',btn('交换两侧','swap','','','diff'))
+  if(items.length<2){$('#content').innerHTML=title+empty('需要至少两次尝试');return}
+  const a=items.find(r=>r.index===state.a)||items.find(r=>Object.keys(r.params.input).length>4&&items.some(x=>x!==r&&r.task===x.task&&r.step===x.step))||items[0]
+  const b=items.find(r=>r.index===state.b&&r!==a)||items.find(r=>r!==a&&a.task===r.task&&a.step===r.step)||items.find(r=>r!==a)
+  state.a=a.index;state.b=b.index
+  const data=parameterDiff(a,b),choices=items.map(r=>[r.index,labelRun(r)])
+  const selectRow=(r,key)=>'<div class="grow">'+select('select-'+key,choices,r.index,'尝试 '+key)+flow(runBtn(r,'查看记录'),stateTag(r.state),tag(r.params.stage||r.step),
+    r.params.mismatch.length?tag(r.params.mismatch.length+' 处内部差异','warn'):'')+'</div>'
+  const caution=a.task!==b.task||a.step!==b.step?tip('跨任务或阶段，部分同名参数可能具有不同含义。',true):''
+  const changed=uniq(data.filter(x=>x.flag==='变化').map(x=>x.key))
+  $('#content').innerHTML=title+'<div class="toolbar">'+flow(selectRow(a,'A'),selectRow(b,'B'))+'</div>'+caution+
+    (changed.length>1?tip('多个参数共同变化，无法只归因于一个参数。'+short(changed.join('、'),130),true):'')+'<div id="diffList"></div>'+
+    panel('各次尝试内部核查','<details><summary>A · '+esc(labelRun(a))+'</summary>'+paramsTable(a)+'</details>'+
+      '<details><summary>B · '+esc(labelRun(b))+'</summary>'+paramsTable(b)+'</details>')+
+    tip('结构和长列表以摘要比较。参数未出现时保留空值，不自动补入软件默认值。')
+  for(const k of ['A','B'])bind('select-'+k,'change',v=>{if(+v===state[k==='A'?'b':'a'])actions.swap();else{state[k.toLowerCase()]=+v;render()}})
+  state.diffList??={'diff-kind':'different'}
+  const code=x=>x==null?'—':'<code>'+esc(x)+'</code>'
+  filterTable({id:'diffList',title:'差异明细 · '+changed.length+' 项值变化',placeholder:'搜索参数或取值',rows:data,
+    fields:[['diff-layer','来源',[['','全部'],...Object.entries(layerNames)]],['diff-kind','范围',[['','全部'],['different','有差异或缺项'],['变化','仅值变化'],['缺一侧','缺一侧']]]],
+    headers:['来源','参数名','A','B','结果'],search:r=>[r.key,r.x,r.y].join(' '),
+    match:(r,q)=>(!q['diff-layer']||r.layer===q['diff-layer'])&&(!q['diff-kind']||(q['diff-kind']==='different'?r.flag!=='相同':q['diff-kind']===r.flag)),
+    renderRow:r=>[layerNames[r.layer],esc(r.key),code(r.x),code(r.y),tag(r.flag,r.flag==='变化'?'warn':'')],tools:btn('CSV','diffList-csv','','tiny','down')})
+}
+actions.swap=()=>{[state.a,state.b]=[state.b,state.a];render()}
+views.monitor=()=>{
+  const jobs=getJobs(),active=jobs.filter(isActive),notes=allAlerts()
+  const loaded=state.logs.length?panel('监控插件 · 已导入日志',table(['程序','读取时间','检查','进度与异常','来源'],state.logs.map((l,i)=>[
+    esc(l.stage),stampValue(l.checked),tag(l.action,l.action==='failed'?'bad':'warn'),esc(l.message)+(l.tail?tag('末段'):'')+
+      (l.errors?.length?'<br>误差 '+l.errors.map(v=>fmt(v)).join(' → '):'')+(l.kappa?.length?'<br>κ '+l.kappa.map(v=>fmt(v)).join(' → '):''),source(l.refs[0])]))):''
+  $('#content').innerHTML=header('作业监控','本地分类快照与已转存的程序日志。服务器实时状态需由获准的只读监控插件提供。',btn('导入日志 JSON','choose','','primary','upload'))+
+    metrics(metric('快照排队',jobs.filter(r=>r.state==='queued').length,'按原始分类','clock'),metric('快照运行',jobs.filter(r=>r.state==='running').length,'未在线核实','monitor'),
+      metric('待核阶段',active.length,'包括回执不明','alert'),metric('本地日志',state.logs.length,'inspect.js 输出','folder'))+loaded+
+    tip('分类和终态可能不一致。核对实际回执前不据此重投。只有同一作业同一阶段的多次进度观测才可估算阶段剩余时间。',true)+
+    '<div id="jobList"></div>'+panel('分类与终态提示',shortAlerts(notes.slice(0,6)),btn('全部 '+notes.length,'alerts','','link'))
+  state.jobList??={'job-group':active.length?'pending':''}
+  filterTable({id:'jobList',title:'快照明细',rows:jobs,placeholder:'搜索作业号、尝试或状态',
+    fields:[['job-group','显示',[['','全部'],['pending','待跟进'],['problem','失败与退回']]],['job-state','分类状态',stateOptions(jobs)]],
+    headers:['作业号','任务 / 记录','分类状态','终态线索','快照时间','原件'],
+    search:j=>[j.job,j.run,j.state,j.note,nameOf(j.task)].join(' '),
+    match:(j,q)=>(!q['job-state']||j.state===q['job-state'])&&(!q['job-group']||(q['job-group']==='pending'?isActive(j):failStates.includes(j.state))),
+    renderRow:j=>{
+      const r=taskOf(j.task)?.runs.find(r=>r.key===j.run)
+      return [esc(j.job||'未绑定'),r?runBtn(r,labelRun(r)):esc(nameOf(j.task)+' / '+(j.run||'未定位')),stateTag(j.state),
+        r?.notes?.length?esc(short(r.notes[0],72)):j.note?esc(short(j.note,72)):r?.exit!=null?tag('退出 '+r.exit):'—',stampValue(j.snapshot),source(j.source,'分类页')]
+    },tools:btn('CSV','jobList-csv','','tiny','down')})
+}
+
+function usageSummary(rows){
+  const valid=rows.filter(r=>r.usage&&!r.usage.problem)
+  const meter=k=>{
+    const used=valid.filter(r=>Number.isFinite(r.usage[k]))
+    const n=totalOf(used,r=>r.usage[k])
+    return {count:used.length,value:used.length?fmt(k==='wall_s'?n/3600:n,6):'—'}
+  }
+  return {wall:meter('wall_s'),cpu:meter('cpu_h'),alloc:meter('allocated_h'),n:valid.length}
+}
+function faultList(runs){
+  const failed=runs.filter(r=>r.error)
+  const buckets=[...Physics.group(failed,r=>r.error.type)].sort((a,b)=>b[1].length-a[1].length)
+  const bars=buckets.map(([k,items],i)=>'<div class="bar"><span>'+esc(k)+'</span><div><i style="background:'+ink[i%ink.length]+';width:'+(100*items.length/failed.length)+'%"></i></div><b>'+items.length+'</b></div>').join('')
+  const problemRows=DB.problems.map(p=>[source(p.source,p.id),esc(p.group),esc(p.name),esc(p.status),flow(...runs.filter(r=>r.issue_ids.includes(p.id)).map(r=>runBtn(r)))])
+  return '<div class="two"><div>'+panel('失败记录按首条线索归类',bars||tip('当前没有关联失败证据。'),tag('共 '+failed.length+' 份'))+'</div>'+
+    panel('统计口径',tip('仅统计可关联到 RUN 的失败、退回或非零退出记录。可能缺少服务器日志。关键词由本地日志或 RUN 描述提取，需回查原件定位根因。')+
+      '<p>分类快照中标记失败或退回 '+getJobs().filter(j=>failStates.includes(j.state)).length+' 行，与可定位的尝试数量分开统计。</p>')+
+    '</div><div id="faultList"></div>'+panel('问题中心 · 全项目',table(['编号','分组','说明','处理记录','当前范围的关联'],problemRows))
+}
+views.cost=()=>{
+  const runs=getRuns(),all=usageSummary(runs),failed=usageSummary(runs.filter(r=>r.error)),tab=state.costTab||'usage'
+  const note=x=>x.count+' / '+runs.length+' 份有读数'
+  const tabs=tabbar('costTab',[['usage','资源统计'],['fault','故障与处理']],tab)
+  const body=header('资源与故障','按本地资源回执核算，区分实际 CPU 时间、墙钟时间和申请的核时。',tabs)+
+    metrics(metric('CPU 小时',all.cpu.value,note(all.cpu),'cpu'),metric('墙钟小时合计',all.wall.value,note(all.wall),'clock'),
+      metric('申请核时',all.alloc.value,'失败记录占 '+failed.alloc.value+' 核时','chart'),
+      metric('本地文件大小',bytes(totalOf(tasks(),t=>t.storage.bytes)),'已扫描的任务目录','folder'))
+  if(tab==='fault'){
+    $('#content').innerHTML=body+faultList(runs)
+    const rows=runs.filter(r=>r.error)
+    filterTable({id:'faultList',rows,title:'错误定位',placeholder:'搜索报错、作业或计算阶段',fields:[['error-type','线索',[['','全部'],...uniq(rows.map(r=>r.error.type)).map(s=>[s,s])]]],
+      search:r=>[r.error.marker,r.key,r.job,r.error.type].join(' '),match:(r,q)=>!q['error-type']||r.error.type===q['error-type'],
+      headers:['任务与尝试','作业号','分类','退出码','首条线索','定位','备注'],renderRow:r=>[
+        runBtn(r,labelRun(r)),esc(r.job),esc(r.error.type),r.exit??'—',esc(r.error.marker||'无匹配'),source(r.error.source,fileName(r.error.source)+(r.error.line?' L'+r.error.line:'')),
+        r.error.record_only?tag('仅记录描述','warn'):esc(r.issue_ids.join('、'))],tools:btn('CSV','faultList-csv','','tiny','down')})
+    return
+  }
+  const groups=tasks().map(t=>{
+    const u=usageSummary(t.runs)
+    return [esc(t.name),u.n+' / '+t.runs.length,u.cpu.value,u.wall.value,u.alloc.value,bytes(t.storage.bytes)]
+  })
+  $('#content').innerHTML=body+panel('按任务汇总',table(['任务','有效回执 / 记录','CPU 小时','墙钟小时','申请核时','本地逻辑大小'],groups)+
+    tip('同一资源块的重复字段只计一次。归属不明、跨记录重复或存在冲突的回执不累计。申请核时 = 墙钟时间 × 申请核数，不能代表站点账单。缺报按未知处理。'))+
+    '<div id="costList"></div>'+tip('目录大小基于本地普通文件的逻辑字节数，排除备份、链接、受限文件及未转存的服务器文件。')
+  filterTable({id:'costList',title:'按尝试核对',rows:[...runs].sort((a,b)=>(b.usage?.allocated_h??-1)-(a.usage?.allocated_h??-1)),placeholder:'搜索尝试、任务或作业号',
+    fields:[['usage-in','回执',[['','全部'],['yes','可用'],['no','缺失或待核']]]],
+    search:r=>[r.job,labelRun(r)].join(' '),match:(r,q)=>!q['usage-in']||!!(r.usage&&!r.usage.problem)===(q['usage-in']==='yes'),
+    headers:['尝试','核数','墙钟 h','CPU h','核时','内存 MiB','本地大小','回执'],
+    renderRow:r=>{
+      const u=r.usage||{},ok=!u.problem
+      return [runBtn(r,short(labelRun(r),46)),ok?u.cores:'—',fmt(ok?u.wall_s/3600:null),fmt(ok?u.cpu_h:null),fmt(ok?u.allocated_h:null),fmt(ok?u.mem_mib:null),bytes(r.storage.bytes),
+        u.source==null?'—':source(u.source,u.problem||(u.repeated?'重复已折叠':'原件'))]
+    },tools:btn('CSV','costList-csv','','tiny','down')})
+}
+actions.costTab=k=>{state.costTab=k;render()}
+views.sources=()=>{
+  const files=DB.files.flatMap((f,i)=>!state.task||f.path.startsWith(state.task+'/')||f.manual||!DB.tasks.some(t=>f.path.startsWith(t.key+'/'))?[{...f,i}]:[])
+  const checks=getRuns().flatMap(r=>r.checks)
+  const bad=checks.filter(c=>c.check!=='一致')
+  $('#content').innerHTML=header('证据索引','按文件名、相对路径或 SHA-256 搜索。点开可反查图、数据、计算条件和上下游记录。',btn('读取提示 · '+DB.issues.length,'issues','','','info'))+
+    metrics(metric('索引条目',count(files.length),'含未哈希的路径','folder'),metric('已有摘要',count(files.filter(f=>f.sha256).length),'SHA-256','check'),
+      metric('清单核对',count(checks.length-bad.length)+' / '+count(checks.length),'按条目计数','runs'),metric('未核或有差异',bad.length,'含未定位和大文件','alert'))+
+    (bad.length?'<details class="panel"><summary>需要回查的清单条目</summary>'+table(['路径','状态','来源清单'],bad.map(c=>[esc(c.path),checkTag(c.check),source(c.manifest)]))+'</details>':'')+
+    '<div id="fileList"></div>'
+  const pattern={plot:/\.(png|jpe?g|pdf)$/i,input:/\/input[s]?\/|\.in$|\.pbs$/i,output:/\/outputs?\/|\.(out|log|err)$/i,
+    script:/\.(py|gp)$/i,record:/\.md$/i}
+  filterTable({id:'fileList',rows:files,title:'本地文件',placeholder:'搜索文件、路径或摘要',fields:[['file-kind','类别',[['','全部'],['plot','图件'],['input','输入'],['output','输出'],['script','脚本'],['record','记录']]],
+    ['file-status','摘要',[['','全部'],['hash','有摘要'],['unverified','未核'],['conflict','有冲突']]]],
+    search:f=>f.path+' '+f.sha256,match:(r,q)=>{
+      const f=q['file-status']
+      return (!q['file-kind']||pattern[q['file-kind']].test(r.path))&&(!f||(f==='hash'?!!r.sha256:f==='unverified'?!r.sha256:r.conflict))
+    },headers:['文件','来源路径','大小','修改时间','SHA-256'],
+    renderRow:f=>[source(f.i),'<span class="path-cell">'+esc(f.path)+'</span>',bytes(f.size),stampValue(f.modified),
+      f.conflict?tag('冲突','bad'):f.sha256?'<code title="'+esc(f.sha256)+'">'+f.sha256.slice(0,12)+'</code>':'—'],tools:btn('CSV','fileList-csv','','tiny','down')})
+}
+
+/* Loaded only in the synthetic demo. No local directory or upload controls. */
+const demoRoutes = [
+  ['transport', '输运与 ZT', 'Transport', 'stack'],
+  ['scans', '收敛分析', 'Convergence', 'wave'],
+  ['modes', '声子振动', 'Phonons', 'atom'],
+  ['charts', '科研图谱', 'Charts', 'chart']
+]
+const demoRepository = 'https://github.com/dkren821/thermoelectric-workbench'
+const demoPage = key => demoRoutes.some(row => row[0] === key) ? key : 'transport'
+const firstDemoPage = demoPage(location.hash.slice(1))
+const renderLab = render
+render = function renderSynthetic() {
+  state.page = demoPage(state.page)
+  state.demo = true
+  renderLab()
+}
+renderNav = function demoNavigation() {
+  $('#rail').innerHTML = '<div class="brand"><div class="logo">' + icon('atom', 30) +
+    '</div><div>热电研究台<small>THERMO LAB</small></div></div><nav><h6>合成示例 · DEMO</h6>' +
+    demoRoutes.map(([id, cn, en, glyph]) =>
+      '<button data-act="go" data-id="' + id + '" class="' + (state.page === id ? 'chosen' : '') + '">' +
+      icon(glyph, 20) + '<span>' + cn + '<small>' + en + '</small></span></button>').join('') +
+    '</nav><div class="rail-footer"><b>Thermoelectric Workbench</b><span>浏览器内运行 · 无集群连接</span></div>'
+  $('#topbar').innerHTML =
+    '<button aria-label="导航" id="nav-open" data-act="menu">' + icon('menu', 20) + '</button>' +
+    '<strong class="demo-label">合成数据 <span>· Synthetic demo</span></strong>' +
+    '<span class="spacer"></span>' + btn('说明', 'help', '', 'quiet', 'info') +
+    '<a class="btn primary" href="' + demoRepository + '" target="_blank" rel="noopener noreferrer">GitHub ' +
+    icon('open') + '</a>'
+}
+actions.help = () => show('热电研究台 · Synthetic demo',
+  '<h3>先试一条曲线</h3><p>“输运与 ZT”中选择温度为横轴，切换方向与指标。再到“收敛分析”输入绝对容差 2，点“评估”，比较各档读数。</p>' +
+  '<h3>查看原子振动</h3><p>在“声子振动”中拖动旋转，用滚轮缩放。速度和振幅只控制显示。所有结构、频率和数值均为合成示例。</p>' +
+  '<h3>Use your own data locally</h3><p>This demo uses synthetic inputs. No uploads or cluster access. Run the offline edition for local files, job records and comparisons.</p>' +
+  '<p><a href="' + demoRepository + '/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">下载与本地使用说明</a></p>')
+motion.rep = [2, 2, 2]
+motion.labels = false
+state.page = 'transport'
+startLab()
+$('#files').remove()
+actions.sample()
+$('#toast').classList.remove('on')
+if (firstDemoPage !== state.page) go(firstDemoPage)
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+material,model,series,T_K,carrier,direction,basis,n_cm3,method,scattering,tau_kind,kL_method,S_uVK,sigma_Sm,ke_open_WmK,kL_WmK,status,evidence
+Synthetic,M1,A,300,n,xx,cart,1e19,EPW-IBTE,e-ph,transport,CONV,-180,110000,0.7,1.5,ok,synthetic-300
+Synthetic,M1,A,500,n,xx,cart,1e19,EPW-IBTE,e-ph,transport,CONV,-200,100000,0.8,1.2,ok,synthetic-500
+Synthetic,M1,A,700,n,xx,cart,1e19,EPW-IBTE,e-ph,transport,CONV,-190,80000,1.1,1.1,ok,synthetic-700

@@ -1,0 +1,3 @@
+# Only needed for numerical post-processing, plotting and the full Python test suite.
+numpy>=1.23
+matplotlib>=3.6

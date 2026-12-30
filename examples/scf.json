@@ -1,0 +1,62 @@
+{
+  "stage": "scf",
+  "assets": {
+    "pseudo/X.upf": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "prefix": "demo",
+  "groups": {
+    "control": {
+      "verbosity": "high"
+    },
+    "system": {
+      "ecutwfc": 45,
+      "ecutrho": 360,
+      "occupations": "fixed"
+    },
+    "electrons": {
+      "conv_thr": 1e-8
+    }
+  },
+  "species": [
+    [
+      "X",
+      10,
+      "X.upf"
+    ]
+  ],
+  "positions": [
+    [
+      "X",
+      0,
+      0,
+      0
+    ]
+  ],
+  "cell": [
+    [
+      4,
+      0,
+      0
+    ],
+    [
+      0,
+      4,
+      0
+    ],
+    [
+      0,
+      0,
+      4
+    ]
+  ],
+  "mesh": [
+    2,
+    2,
+    2
+  ],
+  "offset": [
+    0,
+    0,
+    0
+  ]
+}

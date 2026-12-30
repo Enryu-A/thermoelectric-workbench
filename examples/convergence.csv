@@ -1,0 +1,5 @@
+scan,axis,level,planned,metric,unit,value,T_K,carrier,method,n_cm3,direction,model,status,evidence
+Synthetic,nkf,12,12|18|24|30,mu,cm²/(V·s),165.6,300,n,IBTE,1e19,xx,M1,ok,synthetic-12
+Synthetic,nkf,18,12|18|24|30,mu,cm²/(V·s),178.74,300,n,IBTE,1e19,xx,M1,ok,synthetic-18
+Synthetic,nkf,24,12|18|24|30,mu,cm²/(V·s),179.64,300,n,IBTE,1e19,xx,M1,ok,synthetic-24
+Synthetic,nkf,30,12|18|24|30,mu,cm²/(V·s),180,300,n,IBTE,1e19,xx,M1,ok,synthetic-30

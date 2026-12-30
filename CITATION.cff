@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "Please cite this software and the codes and methods used in your calculation."
+title: "Thermoelectric Workbench"
+type: software
+authors:
+  - name: "dkren821"
+version: "0.1.0"
+license: MIT
+repository-code: "https://github.com/dkren821/thermoelectric-workbench"
+url: "https://dkren821.github.io/thermoelectric-workbench/"
+keywords:
+  - thermoelectrics
+  - phonons
+  - electronic transport
+  - computational materials science
